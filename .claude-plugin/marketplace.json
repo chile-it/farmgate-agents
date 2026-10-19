@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "farmgate-agents",
-      "description": "Six FarmGate subagents (code reviewer, migration engineer, test engineer, OA analyst, CRM analyst, Slack card engineer) sharing one references/ context: migration/flush/manifest rules, OA lane routing + freeze, financial-panel gotchas, Slack outbox passthrough.",
+      "description": "Eleven FarmGate subagents in two layers — role (code reviewer, migration engineer, test engineer) + domain (OA, CRM, sales, buy, stock, partner, RBAC, Slack card) — sharing one references/ context: migration/flush/manifest rules, OA lane routing + freeze, allocation-edge projection, financial-panel gotchas, KYP/tier, Slack outbox passthrough.",
       "category": "development",
       "source": "./",
       "homepage": "https://github.com/chile-it/farmgate-agents"

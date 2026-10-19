@@ -12,16 +12,31 @@ output contracts — not free-form prompt dumps.
 
 ## The roster
 
+Two layers: **role agents** are cross-module (they apply to all 30 FarmGate addons);
+**domain agents** are experts in one business area.
+
+### Role agents (cross-module)
+
 | Agent | Use it for |
 |---|---|
 | 👁️ **FarmGate Code Reviewer** | Review any PR/diff under `services/farmgate/` — catches the bugs CI can't (prod-upgrade aborts, ORM-in-migration, flush scope, non-hermetic tests) |
 | 🗃️ **FarmGate Migration Engineer** | Scaffold/review Odoo 16 migrations — version collisions, manifest pairing, raw-SQL-only, park migrations, upgrade-safety proof |
 | 🧪 **FarmGate Test Engineer** | Write/fix hermetic tests — self-seeded data, the OA freeze patch, stored-compute flush order, the no-`@skip` rule |
-| ⚖️ **FarmGate OA Analyst** | Reason about the Order-Approval flow — lane routing, seat fan-out, scoring/freeze, veto/refuse/return semantics |
-| 📊 **FarmGate CRM Analyst** | Navigate the `crm.lead` monolith + financial panels — GP credit, AR/AP aging, cashflow, allocations |
-| 💬 **FarmGate Slack Card Engineer** | Build/debug Slack approval cards + outbox — channel-id passthrough, seat fan-out, silent-failure modes |
 
-All six read `references/farmgate.md` (project context) and the relevant parts of
+### Domain agents (one business area each)
+
+| Agent | Addon(s) | Use it for |
+|---|---|---|
+| ⚖️ **FarmGate OA Analyst** | `farmdigital_crm` | Order-Approval flow — lane routing, seat fan-out, scoring/freeze, veto/refuse/return |
+| 📊 **FarmGate CRM Analyst** | `farmdigital_crm` | `crm.lead` monolith + financial panels — GP credit, AR/AP aging, cashflow, allocations |
+| 🧾 **FarmGate Sales Analyst** | `farmdigital_sales` | Sale orders, allocation planning, offset/LNCS accrual, cash VPM, GP credit (SO side) |
+| 🧮 **FarmGate Buy Analyst** | `farmdigital_buy` | Purchase orders, vendor bills, payables, AP aging, vendor refunds, bank-fee accounting |
+| 📦 **FarmGate Stock Analyst** | `extension_stock_sales`, `stock`, `_reports` | Stock×sales: allocation edges (cash+goods), PO→SO planning, delivery settlement, bill FIFO matching, report views |
+| 🤝 **FarmGate Partner Analyst** | `partner`, `partner_coop` | Partner master data, customer/supplier/credit roles, KYP, tc_tier, credit limit, LNCS fee terms |
+| 🔐 **FarmGate RBAC Analyst** | `farmdigital_rbac`, `_access` | Security groups, role keys, seat/role assignment, AM/approval permission model |
+| 💬 **FarmGate Slack Card Engineer** | `farmdigital_chat`, `_notify` | Slack approval cards + outbox — channel-id passthrough, seat fan-out, silent-failure modes |
+
+Every agent reads `references/farmgate.md` (project context) and the relevant parts of
 `references/odoo.md` (generic Odoo 16 patterns) before acting.
 
 ---
@@ -40,6 +55,11 @@ farmgate-agents/
 │   ├── farmgate-test-engineer.md
 │   ├── farmgate-oa-analyst.md
 │   ├── farmgate-crm-analyst.md
+│   ├── farmgate-sales-analyst.md
+│   ├── farmgate-buy-analyst.md
+│   ├── farmgate-stock-analyst.md
+│   ├── farmgate-partner-analyst.md
+│   ├── farmgate-rbac-analyst.md
 │   └── farmgate-slack-card-engineer.md
 ├── references/
 │   ├── farmgate.md                # project context, ask-gates, hard rules
