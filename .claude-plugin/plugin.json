@@ -1,0 +1,11 @@
+{
+  "name": "farmgate-agents",
+  "version": "0.1.0",
+  "description": "Specialized Claude Code subagents for FarmGate (Odoo 16): code review, migrations, hermetic tests, OA approval-flow analysis, CRM/financial panels, and Slack cards. Each agent shares one references/ context so project invariants never drift.",
+  "author": {
+    "name": "Chi Le"
+  },
+  "homepage": "https://github.com/chile-it/farmgate-agents",
+  "repository": "https://github.com/chile-it/farmgate-agents",
+  "agents": "./agents/"
+}
