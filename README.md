@@ -32,6 +32,8 @@ Two layers: **role agents** are cross-module (they apply to all 30 FarmGate addo
 | 🧾 **FarmGate Sales Analyst** | `farmdigital_sales` | Sale orders, allocation planning, offset/LNCS accrual, cash VPM, GP credit (SO side) |
 | 🧮 **FarmGate Buy Analyst** | `farmdigital_buy` | Purchase orders, vendor bills, payables, AP aging, vendor refunds, bank-fee accounting |
 | 📦 **FarmGate Stock Analyst** | `extension_stock_sales`, `stock`, `_reports` | Stock×sales: allocation edges (cash+goods), PO→SO planning, delivery settlement, bill FIFO matching, report views |
+| 🏷️ **FarmGate Product Analyst** | `farmdigital_product` | Catalog, lots, HS codes + immutable history, categories, COGS tc-services sync, goods_type OA gate |
+| 🌱 **FarmGate Farming Analyst** | `farmdigital_farming` | Crop seasons, field activities, harvests, lot traceability, farming→inventory stock sync |
 | 🤝 **FarmGate Partner Analyst** | `partner`, `partner_coop` | Partner master data, customer/supplier/credit roles, KYP, tc_tier, credit limit, LNCS fee terms |
 | 🔐 **FarmGate RBAC Analyst** | `farmdigital_rbac`, `_access` | Security groups, role keys, seat/role assignment, AM/approval permission model |
 | 💬 **FarmGate Slack Card Engineer** | `farmdigital_chat`, `_notify` | Slack approval cards + outbox — channel-id passthrough, seat fan-out, silent-failure modes |
@@ -58,13 +60,17 @@ farmgate-agents/
 │   ├── farmgate-sales-analyst.md
 │   ├── farmgate-buy-analyst.md
 │   ├── farmgate-stock-analyst.md
+│   ├── farmgate-product-analyst.md
+│   ├── farmgate-farming-analyst.md
 │   ├── farmgate-partner-analyst.md
 │   ├── farmgate-rbac-analyst.md
 │   └── farmgate-slack-card-engineer.md
 ├── references/
 │   ├── farmgate.md                # project context, ask-gates, hard rules
-│   └── odoo.md                    # generic Odoo 16 migration/flush/test patterns
+│   ├── odoo.md                    # generic Odoo 16 migration/flush/test patterns
+│   └── glossary.md                # VN↔EN domain terms + model map
 ├── scripts/install.sh
+├── CONTRIBUTING.md                # how to add an agent (keeps the pattern consistent)
 └── .claude-plugin/                # installable as a Claude Code plugin
 ```
 
