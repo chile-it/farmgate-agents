@@ -69,7 +69,11 @@ farmgate-agents/
 │   ├── farmgate.md                # project context, ask-gates, hard rules
 │   ├── odoo.md                    # generic Odoo 16 migration/flush/test patterns
 │   └── glossary.md                # VN↔EN domain terms + model map
-├── scripts/install.sh
+├── hooks/                         # deterministic enforcement (PostToolUse)
+│   ├── hooks.json
+│   └── check_slack_channel_passthrough.py
+├── evals/                         # routing accuracy harness + cases
+├── scripts/                       # install.sh, validate.py, check_drift.py
 ├── CONTRIBUTING.md                # how to add an agent (keeps the pattern consistent)
 └── .claude-plugin/                # installable as a Claude Code plugin
 ```
@@ -127,6 +131,18 @@ python scripts/check_drift.py --farmgate <tc-api>   # every cited addon still ex
 - **CI** (`.github/workflows/ci.yml`) runs validation on every PR, and the routing eval when
   `ANTHROPIC_API_KEY` is configured as a repo secret.
 - See `CONTRIBUTING.md` for the model strategy and how to add an agent without padding.
+
+### Deterministic enforcement (hooks)
+
+Agents advise; a hook enforces. `hooks/check_slack_channel_passthrough.py` (PostToolUse) backs
+the Slack-card engineer: edit a `notify_channels.xml` or the prod compose and it warns if a
+Slack channel's `FARMGATE_SLACK_CHANNEL_ID_<CODE>` / `FARMGATE_SLACK_WEBHOOK_URL_<CODE>`
+passthrough is missing from the `x-odoo-env` anchor — the silent-failure that drops a card
+with no error. Runs on install via the plugin, or standalone:
+
+```bash
+python hooks/check_slack_channel_passthrough.py --check <farmgate-service-root>
+```
 
 ## Scope note
 

@@ -100,10 +100,29 @@ def check_refs() -> None:
             err(f"references/{ref} is missing")
 
 
+def check_hooks() -> None:
+    hooks_json = ROOT / "hooks" / "hooks.json"
+    if not hooks_json.exists():
+        return  # hooks are optional
+    try:
+        data = json.loads(hooks_json.read_text())
+    except json.JSONDecodeError as e:
+        err(f"hooks/hooks.json: invalid JSON — {e}")
+        return
+    for groups in data.get("hooks", {}).values():
+        for group in groups:
+            for hook in group.get("hooks", []):
+                cmd = hook.get("command", "")
+                m = re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/(\S+)", cmd)
+                if m and not (ROOT / m.group(1)).exists():
+                    err(f"hooks.json references missing script: {m.group(1)}")
+
+
 def main() -> int:
     check_agents()
     check_json()
     check_refs()
+    check_hooks()
     for w in warnings:
         print(f"⚠ {w}")
     for e in errors:

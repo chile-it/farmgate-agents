@@ -3,6 +3,18 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.4.0]
+
+Deterministic enforcement — the first hook, backing the Slack-card engineer agent.
+
+- **`hooks/check_slack_channel_passthrough.py`** + `hooks/hooks.json`: a PostToolUse hook
+  that fires when you edit a `notify_channels.xml` or `docker-compose.prod.yml` and warns
+  when a `notify.channel` (`slack_bot` → `FARMGATE_SLACK_CHANNEL_ID_<CODE>`, `slack` →
+  `FARMGATE_SLACK_WEBHOOK_URL_<CODE>`) has no matching passthrough env in the compose
+  `x-odoo-env` anchor — the silent-failure that produces no card and no error. Also runs
+  standalone: `--check <farmgate-service-root>` (exit 1 on gaps) for manual/CI use.
+- `plugin.json`: registers the hook; validation covers hooks.json + the script.
+
 ## [0.3.0]
 
 Quality & tooling — turn the roster from a prompt collection into a tested system.
