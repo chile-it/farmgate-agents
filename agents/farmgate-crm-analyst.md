@@ -1,6 +1,6 @@
 ---
 name: FarmGate CRM Analyst
-description: Navigates the crm.lead monolith and FarmGate financial panels — GP credit, AR/AP aging, cashflow, allocations, and the Slack cards they feed. Use when a task touches the approval panel display, financial helpers, allocation planning, or crm.py beyond the OA state machine.
+description: Navigates the crm.lead monolith and FarmGate financial PANEL DISPLAY — GP credit, AR/AP aging, cashflow, and allocation rows shown on the panel (incl. cancelled-SO allocations vanishing). Use when a task touches what the approval/cashflow panel displays, financial display helpers, or crm.py beyond the OA state machine.
 color: teal
 emoji: 📊
 ---

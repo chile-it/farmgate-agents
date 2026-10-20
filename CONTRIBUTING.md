@@ -48,8 +48,29 @@ Then the body, in this order:
   A guessed agent is a prompt dump — worse than no agent.
 - **Name**: `farmgate-<area>-analyst.md` for domain, `farmgate-<role>.md` for role agents.
 
+## Model & effort strategy
+
+Agents **inherit the session model by default** — none pin `model` in frontmatter. This is
+deliberate, not an omission: every agent here is a reasoning-heavy advisor whose value is
+catching subtle, non-obvious invariants. Pinning a cheap model would blunt exactly the nuance
+they exist for. Only pin `model`/`effort` if you add a genuinely mechanical agent (e.g. a
+formatter) where a smaller model is clearly sufficient — and say why in its file.
+
+## Validate & eval before you open a PR
+
+```bash
+python scripts/validate.py                 # structure: frontmatter, JSON, references links
+python evals/run_routing.py                # routing accuracy (needs `claude` CLI or API key)
+python scripts/check_drift.py --farmgate <tc-api>   # addons still exist
+```
+
+Added or renamed an agent? Add a routing case to `evals/routing_cases.jsonl` so its auto-pick
+is covered. CI runs `validate.py` on every PR and the routing eval when `ANTHROPIC_API_KEY`
+is set.
+
 ## After adding
 
 1. Add a row to the roster table in `README.md` (right layer) and the tree.
-2. Bump the agent count in `.claude-plugin/marketplace.json`.
-3. Bump `version` in `.claude-plugin/plugin.json`.
+2. Add a routing case for it in `evals/routing_cases.jsonl`.
+3. Update the count in `.claude-plugin/marketplace.json`.
+4. Bump `version` in `.claude-plugin/plugin.json` and add a `CHANGELOG.md` entry.

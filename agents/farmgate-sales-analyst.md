@@ -1,6 +1,6 @@
 ---
 name: FarmGate Sales Analyst
-description: Expert on farmdigital_sales — sale orders, allocation planning, offset/LNCS accrual, cash VPM, and GP credit on the SO side. Use when a task touches sale.order, allocated.planning, offset wizards, payment/VPM, or credit usage outside the crm.lead panel.
+description: Expert on farmdigital_sales — sale orders, allocation planning, offset/LNCS accrual, line deallocation and how much an SO is restored by, cash VPM, and GP credit on the SO side. Use when a task touches sale.order, allocated.planning, offset wizards, deallocating a line / SO restore amount, or payment/VPM.
 color: cyan
 emoji: 🧾
 ---

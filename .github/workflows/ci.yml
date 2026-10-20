@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate structure (frontmatter, JSON, references)
+        run: python scripts/validate.py
+
+  routing-eval:
+    runs-on: ubuntu-latest
+    # Routing eval needs a model. Runs only when ANTHROPIC_API_KEY is configured
+    # as a repo secret; otherwise it is skipped (not a failure).
+    if: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install anthropic SDK
+        run: pip install anthropic
+      - name: Routing accuracy
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "ANTHROPIC_API_KEY not set — skipping routing eval."
+            exit 0
+          fi
+          python evals/run_routing.py --threshold 0.85

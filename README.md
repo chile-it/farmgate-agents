@@ -111,6 +111,23 @@ Claude picks the right agent from each `description`, or you name one explicitly
 
 ---
 
+## Quality & CI
+
+Agents are prompts, and prompts silently regress — so this repo treats them like code.
+
+```bash
+python scripts/validate.py       # structure: frontmatter, unique names, JSON, references links
+python evals/run_routing.py      # routing accuracy — does each task auto-pick the right agent?
+python scripts/check_drift.py --farmgate <tc-api>   # every cited addon still exists
+```
+
+- **`evals/routing_cases.jsonl`** holds task→agent cases; `run_routing.py` replays what Claude
+  does when it auto-selects (feeds the descriptions + task to a model) and scores accuracy.
+  A description edit that breaks routing shows up as a dropped score.
+- **CI** (`.github/workflows/ci.yml`) runs validation on every PR, and the routing eval when
+  `ANTHROPIC_API_KEY` is configured as a repo secret.
+- See `CONTRIBUTING.md` for the model strategy and how to add an agent without padding.
+
 ## Scope note
 
 These agents encode FarmGate business-domain knowledge (approval flow, credit scoring,

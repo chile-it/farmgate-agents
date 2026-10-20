@@ -1,0 +1,43 @@
+{"task": "review PR này giúp tôi, có gì sai không", "expected": "farmgate-code-reviewer"}
+{"task": "check the diff under services/farmgate for issues before I merge", "expected": "farmgate-code-reviewer"}
+{"task": "PR này có an toàn khi upgrade prod không?", "expected": "farmgate-code-reviewer"}
+{"task": "tạo migration backfill allocation sales_id cho các row cũ", "expected": "farmgate-migration-engineer"}
+{"task": "migration folder này đặt version đúng chưa so với main?", "expected": "farmgate-migration-engineer"}
+{"task": "tôi bump manifest version nhưng deploy không chạy upgrade, sao vậy?", "expected": "farmgate-migration-engineer"}
+{"task": "scaffold a park migration before removing a view field", "expected": "farmgate-migration-engineer"}
+{"task": "viết unit test cho action_submit_for_approval", "expected": "farmgate-test-engineer"}
+{"task": "test này đỏ trên CI sau khi rebuild dump, tại sao?", "expected": "farmgate-test-engineer"}
+{"task": "how do I seed RBAC groups in setUp so the test is hermetic?", "expected": "farmgate-test-engineer"}
+{"task": "order approval đi qua những seat nào, ai duyệt?", "expected": "farmgate-oa-analyst"}
+{"task": "veto có hard-block order không hay chỉ escalate?", "expected": "farmgate-oa-analyst"}
+{"task": "checker không trả lời mà order vẫn qua được, bug à?", "expected": "farmgate-oa-analyst"}
+{"task": "lane routing xanh vàng cam đỏ hoạt động thế nào?", "expected": "farmgate-oa-analyst"}
+{"task": "panel GP credit hiển thị Remaining sai", "expected": "farmgate-crm-analyst"}
+{"task": "allocation của SO bị hủy biến mất khỏi panel cashflow", "expected": "farmgate-crm-analyst"}
+{"task": "offset không cộng LNCS, tại sao?", "expected": "farmgate-sales-analyst"}
+{"task": "buyer_payment_pct nên đọc trực tiếp hay lấy 100 trừ đi?", "expected": "farmgate-sales-analyst"}
+{"task": "deallocate một line thì SO được khôi phục bao nhiêu tiền?", "expected": "farmgate-sales-analyst"}
+{"task": "công thức AP approved tính per PO là gì?", "expected": "farmgate-buy-analyst"}
+{"task": "vendor refund thì ai chịu phí ngân hàng?", "expected": "farmgate-buy-analyst"}
+{"task": "AP của guarantor ra 0, đây có phải bug không?", "expected": "farmgate-buy-analyst"}
+{"task": "allocation edge là gì, tôi sửa trực tiếp một edge được không?", "expected": "farmgate-stock-analyst"}
+{"task": "settlement freeze ở trạng thái delivery nào?", "expected": "farmgate-stock-analyst"}
+{"task": "tỷ giá FX trên edge có tự cập nhật khi rate thay đổi không?", "expected": "farmgate-stock-analyst"}
+{"task": "quantity_allocated có nên thêm default= không?", "expected": "farmgate-stock-analyst"}
+{"task": "bill khớp delivery theo FIFO như thế nào?", "expected": "farmgate-stock-analyst"}
+{"task": "sao product này order không score được?", "expected": "farmgate-product-analyst"}
+{"task": "xóa HS code history có được không?", "expected": "farmgate-product-analyst"}
+{"task": "product không sync lên tc-services, thiếu điều kiện gì?", "expected": "farmgate-product-analyst"}
+{"task": "harvest done rồi không reopen được, tại sao?", "expected": "farmgate-farming-analyst"}
+{"task": "quantity_planned của harvest line không đổi khi tôi sửa plan mùa vụ", "expected": "farmgate-farming-analyst"}
+{"task": "activity done có tự tạo stock move không?", "expected": "farmgate-farming-analyst"}
+{"task": "KYP score cao nhưng credit limit không tự tăng, đúng không?", "expected": "farmgate-partner-analyst"}
+{"task": "sao không đổi được tên partner này?", "expected": "farmgate-partner-analyst"}
+{"task": "tc_tier buyer ai có quyền set?", "expected": "farmgate-partner-analyst"}
+{"task": "đổi label seat từ COO sang CCO cần sửa những chỗ nào?", "expected": "farmgate-rbac-analyst"}
+{"task": "seat không route tới ai cả, thiếu gì?", "expected": "farmgate-rbac-analyst"}
+{"task": "tạo group AM được view-all SO và PO", "expected": "farmgate-rbac-analyst"}
+{"task": "card Slack duyệt không hiện ra, debug từ đâu?", "expected": "farmgate-slack-card-engineer"}
+{"task": "card approver không fan out tới tất cả primary seat", "expected": "farmgate-slack-card-engineer"}
+{"task": "giúp tôi viết hàm Go parse JSON trong farmhub", "expected": "none"}
+{"task": "deploy farmhub lên staging thế nào?", "expected": "none"}
