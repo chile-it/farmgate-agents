@@ -8,7 +8,7 @@ Inspired by [agency-agents](https://github.com/msitarzewski/agency-agents) and s
 after the Techcoop `ship-loop` skill: shared references, explicit ask-gates, and strict
 output contracts — not free-form prompt dumps.
 
-📄 **Overview for leads & product** (outcomes, no code) — [FarmGate Agents v0.5.0: from a prompt pack to a verified guardrail system](https://claude.ai/artifact/2VpUf27CADQLmYgFDfEg7t)
+📄 **Overview** (outcomes, no code) — [FarmGate Agents v0.5.0: from a prompt pack to a verified guardrail system](https://claude.ai/artifact/2VpUf27CADQLmYgFDfEg7t)
 
 ---
 
