@@ -7,6 +7,5 @@
   },
   "homepage": "https://github.com/chile-it/farmgate-agents",
   "repository": "https://github.com/chile-it/farmgate-agents",
-  "agents": "./agents/",
   "hooks": "./hooks/hooks.json"
 }
