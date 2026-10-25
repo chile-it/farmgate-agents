@@ -6,6 +6,5 @@
     "name": "Chi Le"
   },
   "homepage": "https://github.com/chile-it/farmgate-agents",
-  "repository": "https://github.com/chile-it/farmgate-agents",
-  "hooks": "./hooks/hooks.json"
+  "repository": "https://github.com/chile-it/farmgate-agents"
 }
