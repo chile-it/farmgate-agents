@@ -160,12 +160,16 @@ whether anyone remembered to invoke an agent:
   `notify_channels.xml` or the prod compose and it warns if a Slack channel's
   `FARMGATE_SLACK_CHANNEL_ID_<CODE>` / `FARMGATE_SLACK_WEBHOOK_URL_<CODE>` passthrough is missing
   from the `x-odoo-env` anchor — the silent-failure that drops a card with no error.
+- **`log_agent_usage.py`** (PreToolUse on `Task`) — records which FarmGate agent each session
+  dispatches, to `~/.claude/farmgate-agents-usage.log`. A roster is only worth its upkeep if it
+  is used; this makes adoption measurable instead of assumed.
 
-Both run on install via the plugin, or standalone for CI/manual use:
+These run on install via the plugin, or standalone for CI/manual use:
 
 ```bash
 python hooks/check_migration_safety.py --check <farmgate-service-root>
 python hooks/check_slack_channel_passthrough.py --check <farmgate-service-root>
+python hooks/log_agent_usage.py --report      # usage per agent; 0-dispatch agents = debt to cut
 ```
 
 ## Scope note

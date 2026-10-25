@@ -3,6 +3,16 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.5.1]
+
+Make adoption measurable — the open question after 0.5.0 was not "is the roster complete?"
+but "does the team actually use it?".
+
+- **`hooks/log_agent_usage.py`** (PreToolUse on `Task`): records every FarmGate agent dispatch
+  to `~/.claude/farmgate-agents-usage.log`. Run `python hooks/log_agent_usage.py --report` after
+  a few weeks to see usage per agent — an agent with 0 dispatches is maintenance debt, not
+  coverage, and a candidate to cut. Turns "is this useful?" from a guess into data.
+
 ## [0.5.0]
 
 Close the gaps between "good roster" and "tested system": enforce the mechanical rules, cover

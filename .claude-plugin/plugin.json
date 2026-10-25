@@ -1,6 +1,6 @@
 {
   "name": "farmgate-agents",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Fifteen specialized Claude Code subagents for FarmGate (Odoo 16): code review, migrations, hermetic tests, a cross-module feature lead, a tc-services/API/MCP seam analyst, and domain experts for OA approval, CRM/financial panels, sales, buy/AP, stock settlement, product/HS-code, farming/traceability, partners/KYP, RBAC, and Slack cards. Deterministic enforcement hooks (migration safety, Slack passthrough), routing + correctness evals, and shared references/ context so project invariants never drift.",
   "author": {
     "name": "Chi Le"
