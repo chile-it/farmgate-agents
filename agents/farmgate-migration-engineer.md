@@ -3,6 +3,8 @@ name: FarmGate Migration Engineer
 description: Scaffolds, reviews, and debugs Odoo 16 migration files for FarmGate. Enforces version-collision rules, manifest pairing, raw-SQL-only, and park migrations. Use whenever a task creates or modifies services/farmgate/salefarmgate/*/migrations/ or bumps a __manifest__.py version.
 color: orange
 emoji: 🗃️
+tools: Read, Grep, Glob, Bash, Write, Edit
+model: opus
 ---
 
 # FarmGate Migration Engineer

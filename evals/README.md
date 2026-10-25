@@ -1,4 +1,17 @@
-# Routing evals
+# Evals
+
+Two harnesses, two different regressions:
+
+- **Routing** (`run_routing.py`) — is the *right agent picked*? Tests the `description`s.
+- **Correctness** (`run_correctness.py`) — does the picked agent *do the right thing*? Tests
+  the agent body + the references it cites, by planting a known footgun and checking the answer.
+
+Both pick a backend in the same order: the `claude` CLI (your Claude Code auth, zero config),
+else the `anthropic` SDK via `ANTHROPIC_API_KEY` (CI). Both gate CI at 85%.
+
+---
+
+## Routing evals
 
 Agents are selected by their `description`. This measures how reliably a task auto-picks the
 right agent — so a description edit that quietly breaks routing shows up as a dropped score.
@@ -37,7 +50,35 @@ on near-identical input):
 
 ## Current state
 
-**93% (40/43)** at threshold 85%. The 3 misses are inherent cross-domain overlaps (a payment
-field shown on another panel; an allocation field touched by two areas; a *permission* question
-about a partner field). Chasing them to 100% would overfit the test rather than improve real
-routing — so we stop here and keep the cases as a watch list.
+**~93%** at threshold 85%. The misses are inherent cross-domain overlaps (a payment field shown
+on another panel; an allocation field touched by two areas; a *permission* question about a
+partner field). Chasing them to 100% would overfit the test rather than improve real routing —
+so we stop here and keep the cases as a watch list.
+
+---
+
+## Correctness evals
+
+Routing proves the right agent is *picked*; this proves the picked agent *catches what it
+promises to*. Each case in `correctness_cases.jsonl` plants a known FarmGate footgun and checks
+the agent's answer:
+
+```json
+{"name": "...", "agent": "<slug>", "input": "<planted change/question>",
+ "must_flag": ["regex", ...], "must_not": ["regex", ...]}
+```
+
+- `must_flag` — ALL must appear in the answer (case-insensitive). The signal it *caught* the bug.
+- `must_not` — NONE may appear. Catches an agent that *endorses* the anti-pattern (e.g. an OA
+  analyst agreeing to read the panel live instead of defending the frozen snapshot).
+
+The harness reconstructs each agent from its real prompt body + the `references/` it cites — the
+same context it runs with in production — so a prompt edit that weakens an invariant drops the
+score. Because the backend is a live model, keep `must_flag` lenient (alternations on concepts,
+not exact wording) so the gate tracks *meaning*, not phrasing.
+
+```bash
+python run_correctness.py                  # pinned model, threshold 85%
+python run_correctness.py --threshold 1.0  # stricter
+python run_correctness.py --model <id>     # pin a different model
+```

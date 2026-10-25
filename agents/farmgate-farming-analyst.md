@@ -3,6 +3,8 @@ name: FarmGate Farming Analyst
 description: Expert on farmdigital_farming — crop seasons, field activities, harvests, lot traceability, and the stock sync they drive. Use when a task touches season, season_activity, harvest, harvest_line, farm traceability/QR, or the farming→inventory stock moves.
 color: green
 emoji: 🌱
+tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 # FarmGate Farming Analyst

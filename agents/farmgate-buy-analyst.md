@@ -3,6 +3,8 @@ name: FarmGate Buy Analyst
 description: Expert on farmdigital_buy — purchase orders, vendor bills, payables, AP aging, vendor refunds, and the bank-fee accounting. Use when a task touches purchase.order, vendor bills, AP/payable formulas (including the guarantor AP-zero case), refunds, or offset-to-SO cost.
 color: yellow
 emoji: 🧮
+tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 # FarmGate Buy Analyst

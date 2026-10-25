@@ -66,6 +66,11 @@ def check_agents() -> None:
         if name in seen_names:
             err(f"{md.name}: duplicate name '{name}' (also in {seen_names[name]})")
         seen_names[name] = md.name
+        # scoped prompts: every agent declares its tool surface + model tier
+        if "tools" not in fm:
+            warn(f"{md.name}: no `tools:` — declare the tool surface (read-only vs Write/Edit)")
+        if "model" not in fm:
+            warn(f"{md.name}: no `model:` — pin a tier (opus for hard reasoning, else sonnet)")
         # cite-don't-embed: every agent should reference the shared context
         if "references/" not in text:
             warn(f"{md.name}: does not cite references/ — risk of context drift")

@@ -3,6 +3,8 @@ name: FarmGate Stock Analyst
 description: Expert on farmdigital_extension_stock_sales, farmdigital_stock, and farmdigital_stock_sales_reports — the stock×sales integration: allocation edges (cash + goods), PO→SO planning, delivery settlement lifecycle, bill-to-delivery FIFO matching, and the report SQL views. Use when a task touches allocation, delivery moves (GD/GR), settlement, cashflow offset, or stock-sales reports.
 color: indigo
 emoji: 📦
+tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 # FarmGate Stock Analyst

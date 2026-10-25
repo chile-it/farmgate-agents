@@ -3,6 +3,8 @@ name: FarmGate Sales Analyst
 description: Expert on farmdigital_sales — sale orders, allocation planning, offset/LNCS accrual, line deallocation and how much an SO is restored by, cash VPM, and GP credit on the SO side. Use when a task touches sale.order, allocated.planning, offset wizards, deallocating a line / SO restore amount, or payment/VPM.
 color: cyan
 emoji: 🧾
+tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 # FarmGate Sales Analyst

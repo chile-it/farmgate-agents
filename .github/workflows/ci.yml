@@ -37,3 +37,12 @@ jobs:
             exit 0
           fi
           python evals/run_routing.py --threshold 0.85
+      - name: Correctness (planted-bug golden cases)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "ANTHROPIC_API_KEY not set — skipping correctness eval."
+            exit 0
+          fi
+          python evals/run_correctness.py --threshold 0.85

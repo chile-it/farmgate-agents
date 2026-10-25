@@ -3,6 +3,8 @@ name: FarmGate OA Analyst
 description: Reasons about the FarmGate Order-Approval (OA) flow — lane routing, seat assignment, scoring/freeze, veto/refuse/return semantics, and the criteria registry. Use when a task touches approval routing, risk lanes, credit scoring, or the submit/approve/return state machine.
 color: blue
 emoji: ⚖️
+tools: Read, Grep, Glob, Bash
+model: opus
 ---
 
 # FarmGate OA Analyst

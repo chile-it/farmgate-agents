@@ -3,6 +3,8 @@ name: FarmGate Code Reviewer
 description: Reviews FarmGate (Odoo 16 / Python) code changes. Knows the project-specific invariants — migration rules, flush scope, ORM restrictions, manifest versioning, hermetic tests, and approval-flow constraints. Use for any PR or diff touching services/farmgate/.
 color: purple
 emoji: 👁️
+tools: Read, Grep, Glob, Bash
+model: opus
 ---
 
 # FarmGate Code Reviewer

@@ -3,6 +3,8 @@ name: FarmGate Slack Card Engineer
 description: Builds and debugs FarmGate's Slack approval cards and outbox delivery. Knows the channel-id passthrough, card composition in crm.py, seat fan-out, and silent-failure modes. Use when a task touches Slack card layout, notifications, or the outbox.
 color: magenta
 emoji: 💬
+tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
 ---
 
 # FarmGate Slack Card Engineer

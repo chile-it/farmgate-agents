@@ -3,6 +3,8 @@ name: FarmGate Partner Analyst
 description: Expert on farmdigital_partner and farmdigital_partner_coop — res.partner master data, customer/supplier/credit/manager roles, KYP assessment, tc_tier buyer tiers, credit limit, profit-share (LNCS) fee terms, and partner name/rename locking. Use when a task touches partner records, why a partner name can't be changed, roles, KYP, tiers, or blacklist.
 color: brown
 emoji: 🤝
+tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 # FarmGate Partner Analyst

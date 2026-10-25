@@ -3,6 +3,8 @@ name: FarmGate Test Engineer
 description: Writes and fixes hermetic Odoo 16 tests for FarmGate. Enforces self-seeded data, the OA freeze patch, stored-compute flush ordering, and the no-@skip rule. Use when adding tests for a FarmGate feature or debugging a flaky/red FarmGate test.
 color: green
 emoji: 🧪
+tools: Read, Grep, Glob, Bash, Write, Edit
+model: sonnet
 ---
 
 # FarmGate Test Engineer

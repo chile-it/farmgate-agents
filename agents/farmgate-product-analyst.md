@@ -3,6 +3,8 @@ name: FarmGate Product Analyst
 description: Expert on farmdigital_product — product catalog, lots, HS codes + immutable HS-code history, categories, tc-services COGS sync, and the goods_type that gates OA scoring. Use when a task touches product, lot, hscode, category, customs classification, or product→tc-services sync.
 color: amber
 emoji: 🏷️
+tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 # FarmGate Product Analyst

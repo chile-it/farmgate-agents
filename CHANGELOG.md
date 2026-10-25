@@ -3,6 +3,37 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.5.0]
+
+Close the gaps between "good roster" and "tested system": enforce the mechanical rules, cover
+the seams, verify the agents actually catch what they promise, and make the prompts scoped.
+
+- **Enforcement — `hooks/check_migration_safety.py`** (PostToolUse, `Edit`/`Write`): the
+  deterministic subset of the code-reviewer's blocker checklist, enforced on every edit instead
+  of only when a review is requested. Flags ORM in a migration (🔴 prod-upgrade KeyError), a
+  migration folder ≤ origin/main's manifest version (🔴 silent skip), a manifest bump with no
+  paired `migrations/<version>/` folder (🔴), plus `flush_all()`, a test `@skip`, and Vietnamese
+  in a `.py` (🟡). Standalone `--check <service-root>` for CI/manual. These pass CI and still
+  break the prod upgrade — the #1 break-main-on-deploy family.
+- **Coverage — `farmgate-seam-analyst`**: owns the boundaries a single-service review misses —
+  the tc-services order-risk pull/freeze seam (Go↔Python, `spec.go` authoritative), the
+  `farmdigital_farmgate_api` contract, and the `farmdigital_mcp` tool surface. An internal field
+  rename that breaks an external consumer now has an owner.
+- **Orchestration — `farmgate-feature-lead`**: decomposes a cross-module change into thin,
+  independently-shippable vertical slices and routes each to a specialist; redirects to a single
+  domain agent when the task isn't actually cross-module.
+- **Correctness evals (`evals/run_correctness.py` + `correctness_cases.jsonl`)**: plant a known
+  footgun and assert the agent flags it (and doesn't endorse it). Catches a prompt edit that
+  weakens an invariant — which routing evals can't see. Wired into CI alongside routing.
+- **Scoped prompts**: every agent now declares `tools:` and `model:` — analysts + reviewer are
+  read-only (`Read, Grep, Glob, Bash`); engineers get `Write, Edit`; Opus for the hard-reasoning
+  agents (reviewer, migration, OA, CRM, seam, lead), Sonnet for the rest.
+- **Drift check hardened (`scripts/check_drift.py`)**: now also resolves every cited source path
+  (fails on a dangling one) and warns when a `~Nk lines` claim drifts beyond 40% — the prompt
+  numbers can no longer rot silently.
+
+Roster: 13 → 15 agents. Knowledge snapshot: FarmGate as of 2026-10.
+
 ## [0.4.0]
 
 Deterministic enforcement — the first hook, backing the Slack-card engineer agent.

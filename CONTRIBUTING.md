@@ -24,6 +24,8 @@ description: One sentence stating the addon(s) and the exact triggers — "Use w
   touches <models/concepts>." The router picks the agent from this text, so be specific.
 color: <any>
 emoji: <one>
+tools: Read, Grep, Glob, Bash          # analysts + reviewer: read-only. Engineers add: Write, Edit
+model: opus                            # opus for hard reasoning; sonnet for the rest
 ---
 ```
 
@@ -48,29 +50,39 @@ Then the body, in this order:
   A guessed agent is a prompt dump — worse than no agent.
 - **Name**: `farmgate-<area>-analyst.md` for domain, `farmgate-<role>.md` for role agents.
 
-## Model & effort strategy
+## Tools & model strategy
 
-Agents **inherit the session model by default** — none pin `model` in frontmatter. This is
-deliberate, not an omission: every agent here is a reasoning-heavy advisor whose value is
-catching subtle, non-obvious invariants. Pinning a cheap model would blunt exactly the nuance
-they exist for. Only pin `model`/`effort` if you add a genuinely mechanical agent (e.g. a
-formatter) where a smaller model is clearly sufficient — and say why in its file.
+Every agent **declares its tool surface and model tier** in frontmatter — scoped, not inherited.
+
+- **`tools:`** — advisory agents (every analyst + the code reviewer) are **read-only**
+  (`Read, Grep, Glob, Bash`): their job is to reason and report, so they must not be able to
+  edit files by accident. Agents that produce code (migration / test / Slack-card engineers)
+  add `Write, Edit`. Grant the minimum that lets the agent do its job.
+- **`model:`** — **Opus** for the hard-reasoning agents (code reviewer, migration engineer, OA
+  analyst, CRM analyst, seam analyst, feature lead), where a missed invariant is expensive.
+  **Sonnet** for the rest — still capable, cheaper, faster. Pin `haiku` only for a genuinely
+  mechanical agent, and say why in its file.
+
+`validate.py` warns when an agent omits either, so the scoping stays explicit for new agents.
 
 ## Validate & eval before you open a PR
 
 ```bash
 python scripts/validate.py                 # structure: frontmatter, JSON, references links
 python evals/run_routing.py                # routing accuracy (needs `claude` CLI or API key)
-python scripts/check_drift.py --farmgate <tc-api>   # addons still exist
+python evals/run_correctness.py            # does the agent catch its planted footgun?
+python scripts/check_drift.py --farmgate <tc-api>   # addons + cited source paths still exist
 ```
 
 Added or renamed an agent? Add a routing case to `evals/routing_cases.jsonl` so its auto-pick
-is covered. CI runs `validate.py` on every PR and the routing eval when `ANTHROPIC_API_KEY`
-is set.
+is covered, and — if the agent guards a non-obvious invariant — a planted-bug case to
+`evals/correctness_cases.jsonl`. CI runs `validate.py` on every PR and both evals when
+`ANTHROPIC_API_KEY` is set.
 
 ## After adding
 
 1. Add a row to the roster table in `README.md` (right layer) and the tree.
-2. Add a routing case for it in `evals/routing_cases.jsonl`.
-3. Update the count in `.claude-plugin/marketplace.json`.
+2. Add a routing case for it in `evals/routing_cases.jsonl` (and a correctness case if it guards
+   an invariant).
+3. Update the count/description in `.claude-plugin/marketplace.json`.
 4. Bump `version` in `.claude-plugin/plugin.json` and add a `CHANGELOG.md` entry.

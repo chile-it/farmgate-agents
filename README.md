@@ -22,6 +22,8 @@ Two layers: **role agents** are cross-module (they apply to all 30 FarmGate addo
 | 👁️ **FarmGate Code Reviewer** | Review any PR/diff under `services/farmgate/` — catches the bugs CI can't (prod-upgrade aborts, ORM-in-migration, flush scope, non-hermetic tests) |
 | 🗃️ **FarmGate Migration Engineer** | Scaffold/review Odoo 16 migrations — version collisions, manifest pairing, raw-SQL-only, park migrations, upgrade-safety proof |
 | 🧪 **FarmGate Test Engineer** | Write/fix hermetic tests — self-seeded data, the OA freeze patch, stored-compute flush order, the no-`@skip` rule |
+| 🧭 **FarmGate Feature Lead** | Decompose a cross-module change into thin, independently-shippable vertical slices and route each slice to the right specialist |
+| 🔌 **FarmGate Seam Analyst** | Guard the boundaries — the tc-services order-risk pull/freeze seam (Go↔Python), the `farmdigital_farmgate_api` contract, and the `farmdigital_mcp` tool surface |
 
 ### Domain agents (one business area each)
 
@@ -55,6 +57,8 @@ farmgate-agents/
 │   ├── farmgate-code-reviewer.md
 │   ├── farmgate-migration-engineer.md
 │   ├── farmgate-test-engineer.md
+│   ├── farmgate-feature-lead.md
+│   ├── farmgate-seam-analyst.md
 │   ├── farmgate-oa-analyst.md
 │   ├── farmgate-crm-analyst.md
 │   ├── farmgate-sales-analyst.md
@@ -71,8 +75,9 @@ farmgate-agents/
 │   └── glossary.md                # VN↔EN domain terms + model map
 ├── hooks/                         # deterministic enforcement (PostToolUse)
 │   ├── hooks.json
-│   └── check_slack_channel_passthrough.py
-├── evals/                         # routing accuracy harness + cases
+│   ├── check_slack_channel_passthrough.py
+│   └── check_migration_safety.py  # ORM-in-migration, version/manifest pairing, flush, @skip, VN
+├── evals/                         # routing + correctness harnesses + cases
 ├── scripts/                       # install.sh, validate.py, check_drift.py
 ├── CONTRIBUTING.md                # how to add an agent (keeps the pattern consistent)
 └── .claude-plugin/                # installable as a Claude Code plugin
@@ -89,7 +94,7 @@ claude plugin marketplace add chile-it/farmgate-agents
 claude plugin install farmgate-agents
 ```
 
-The six agents become available as subagent types in any session.
+The fifteen agents become available as subagent types in any session.
 
 ### Manual
 
@@ -122,25 +127,42 @@ Agents are prompts, and prompts silently regress — so this repo treats them li
 ```bash
 python scripts/validate.py       # structure: frontmatter, unique names, JSON, references links
 python evals/run_routing.py      # routing accuracy — does each task auto-pick the right agent?
-python scripts/check_drift.py --farmgate <tc-api>   # every cited addon still exists
+python evals/run_correctness.py  # correctness — does the picked agent catch the planted footgun?
+python scripts/check_drift.py --farmgate <tc-api>   # every cited addon + source path still exists
 ```
 
 - **`evals/routing_cases.jsonl`** holds task→agent cases; `run_routing.py` replays what Claude
   does when it auto-selects (feeds the descriptions + task to a model) and scores accuracy.
   A description edit that breaks routing shows up as a dropped score.
-- **CI** (`.github/workflows/ci.yml`) runs validation on every PR, and the routing eval when
-  `ANTHROPIC_API_KEY` is configured as a repo secret.
+- **`evals/correctness_cases.jsonl`** plants a known footgun (ORM in a migration, a live-vs-frozen
+  panel "fix", a `100 − pct` inversion…) and asserts the agent's answer flags it — and doesn't
+  endorse it. Catches a prompt edit that quietly weakens an invariant, which routing can't see.
+- **`scripts/check_drift.py`** also resolves every cited source path and warns when a `~Nk lines`
+  claim drifts beyond tolerance — so the numbers in the prompts can't silently rot.
+- **CI** (`.github/workflows/ci.yml`) runs validation on every PR, and the routing + correctness
+  evals when `ANTHROPIC_API_KEY` is configured as a repo secret.
 - See `CONTRIBUTING.md` for the model strategy and how to add an agent without padding.
 
 ### Deterministic enforcement (hooks)
 
-Agents advise; a hook enforces. `hooks/check_slack_channel_passthrough.py` (PostToolUse) backs
-the Slack-card engineer: edit a `notify_channels.xml` or the prod compose and it warns if a
-Slack channel's `FARMGATE_SLACK_CHANNEL_ID_<CODE>` / `FARMGATE_SLACK_WEBHOOK_URL_<CODE>`
-passthrough is missing from the `x-odoo-env` anchor — the silent-failure that drops a card
-with no error. Runs on install via the plugin, or standalone:
+Agents advise; a hook enforces. Both fire as PostToolUse on every `Edit`/`Write`, regardless of
+whether anyone remembered to invoke an agent:
+
+- **`check_migration_safety.py`** — the deterministic subset of the code-reviewer's blocker
+  checklist. Edit a file under `services/farmgate/` and it flags ORM in a migration (🔴 KeyError
+  on the prod upgrade), a migration folder ≤ origin/main's version (🔴 Odoo skips it silently), a
+  manifest bump with no paired `migrations/<version>/` folder (🔴), plus `flush_all()`, a test
+  `@skip`, and Vietnamese in a `.py` (🟡). These pass CI (dump/fresh-install) and still break the
+  prod upgrade — so they can't be left to an opt-in review.
+- **`check_slack_channel_passthrough.py`** — backs the Slack-card engineer: edit a
+  `notify_channels.xml` or the prod compose and it warns if a Slack channel's
+  `FARMGATE_SLACK_CHANNEL_ID_<CODE>` / `FARMGATE_SLACK_WEBHOOK_URL_<CODE>` passthrough is missing
+  from the `x-odoo-env` anchor — the silent-failure that drops a card with no error.
+
+Both run on install via the plugin, or standalone for CI/manual use:
 
 ```bash
+python hooks/check_migration_safety.py --check <farmgate-service-root>
 python hooks/check_slack_channel_passthrough.py --check <farmgate-service-root>
 ```
 

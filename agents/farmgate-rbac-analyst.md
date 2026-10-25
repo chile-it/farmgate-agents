@@ -3,6 +3,8 @@ name: FarmGate RBAC Analyst
 description: Expert on farmdigital_rbac and farmdigital_access — security groups, role keys, seat/role assignment, and the AM/approval permission model. Use when a task touches groups, record rules, role labels, a seat that won't route (missing holder or role assignment), or granting/archiving users.
 color: red
 emoji: 🔐
+tools: Read, Grep, Glob, Bash
+model: sonnet
 ---
 
 # FarmGate RBAC Analyst

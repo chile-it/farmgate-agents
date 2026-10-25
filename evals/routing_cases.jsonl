@@ -39,5 +39,11 @@
 {"task": "tạo group AM được view-all SO và PO", "expected": "farmgate-rbac-analyst"}
 {"task": "card Slack duyệt không hiện ra, debug từ đâu?", "expected": "farmgate-slack-card-engineer"}
 {"task": "card approver không fan out tới tất cả primary seat", "expected": "farmgate-slack-card-engineer"}
+{"task": "order risk có phải farmgate tự tính không hay pull từ tc-services?", "expected": "farmgate-seam-analyst"}
+{"task": "tôi đổi tên field nội bộ, nó có làm vỡ API hay MCP tool không?", "expected": "farmgate-seam-analyst"}
+{"task": "freeze snapshot bên farmgate và điểm bên spec.go tc-services có khớp nhau không?", "expected": "farmgate-seam-analyst"}
+{"task": "thêm một criterion OA mới, nó đụng scoring + panel + migration + slack card, chia nhỏ ra sao để ship từng phần?", "expected": "farmgate-feature-lead"}
+{"task": "feature này xuyên nhiều module, lập kế hoạch vertical slice giúp tôi", "expected": "farmgate-feature-lead"}
+{"task": "panel GP credit hiển thị Remaining sai, sửa chỗ nào?", "expected": "farmgate-crm-analyst"}
 {"task": "giúp tôi viết hàm Go parse JSON trong farmhub", "expected": "none"}
 {"task": "deploy farmhub lên staging thế nào?", "expected": "none"}
