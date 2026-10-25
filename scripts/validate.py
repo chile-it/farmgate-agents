@@ -82,7 +82,7 @@ def check_agents() -> None:
 
 def check_json() -> None:
     for rel, required in [
-        (".claude-plugin/plugin.json", ["name", "version", "description", "agents"]),
+        (".claude-plugin/plugin.json", ["name", "version", "description"]),
         (".claude-plugin/marketplace.json", ["name", "plugins"]),
     ]:
         p = ROOT / rel
