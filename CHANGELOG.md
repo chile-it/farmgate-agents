@@ -3,6 +3,25 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.7.0]
+
+Workflow skills, scoped to process glue. 0.6.0 shipped `ship`; this adds the surrounding git/PR/CI/
+release stages as skills too — but **only the ones that don't duplicate an agent**.
+
+- **5 workflow skills added** alongside `ship` (6 total): `create-pr`, `commit`, `respond-reviews`,
+  `fix-ci`, `release`. Each was a hand-run slash command before; now they auto-activate from the matching
+  task description.
+- **Deliberately lean — one capability, one home.** Skills that merely duplicated an agent (deep review
+  → Code Reviewer, migration scaffolding → Migration Engineer, writing/running tests → Test Engineer) or
+  were generic/niche (`plan`, `arch`, `integrate`, `review`, `resolve-threads`, `dev-doctor`, `vibe`,
+  `dich`) were NOT kept. Reach for the agent for domain judgement; the skills are just the workflow glue.
+- **Only FarmGate-engineering commands were ported.** Personal / reporting commands (status, standup,
+  capture, drain-inbox, handoff, …) were kept OUT of this public plugin — they carry personal Plane IDs,
+  internal URLs, and home paths, and live in the author's local skills instead.
+- **Stripped the cross-repo MODEL-POLICY delegate blocks** from the ported skills: they told the skill to
+  read a hardcoded personal path in a different repo. Bodies are self-contained now — no plugin skill
+  references a machine-local path anymore.
+
 ## [0.6.0]
 
 From a prompt pack to a workflow. The roster answered "which expert for this diff?"; it did not

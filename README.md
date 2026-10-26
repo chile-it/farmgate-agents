@@ -71,8 +71,9 @@ farmgate-agents/
 │   ├── farmgate-partner-analyst.md
 │   ├── farmgate-rbac-analyst.md
 │   └── farmgate-slack-card-engineer.md
-├── skills/
-│   └── ship/SKILL.md              # ship — full-cycle ship loop (self-contained, auto-activates)
+├── skills/                        # 6 workflow skills (process glue), auto-activating
+│   ├── ship/SKILL.md              # headline — full-cycle ship loop (self-contained)
+│   └── …                          # create-pr, commit, respond-reviews, fix-ci, release
 ├── references/
 │   ├── farmgate.md                # project context, ask-gates, hard rules
 │   ├── odoo.md                    # generic Odoo 16 migration/flush/test patterns
@@ -89,20 +90,31 @@ farmgate-agents/
 
 ---
 
-## Workflow skill
+## Workflow skills
 
-Beyond the agents, the plugin ships one skill:
+Beyond the agents, the plugin ships a lean set of **workflow skills** that **auto-activate** on the
+matching task (no slash command to remember). They are deliberately scoped to the **process glue** the
+agents don't do — git, PR, CI, release, orchestration. Domain depth (review, migrations, tests,
+decomposition) stays in the **agents**, so nothing is duplicated.
 
 | Skill | What it does |
 |---|---|
-| 🚀 **`ship`** | Full-cycle ship loop for a FarmGate change — preflight → worktree → implement + agent review → local gate (fmt/lint/tests) → upgrade-path proof (migration PRs) → commit → PR (English Why>What body) → matching Plane ticket → CI-to-green → review replies → **human merge gate** → stack + worktree teardown |
+| 🚀 **`ship`** | The headline — full-cycle ship loop: preflight → worktree → agent review → local gate → upgrade-path proof (migration PRs) → commit → PR → Plane ticket → CI-to-green → review replies → **human merge gate** → teardown |
+| **`create-pr`** | Open a PR per repo convention (English Why>What body) + the matching Plane ticket |
+| **`commit`** | Conventional commits, one logical layer at a time, no co-author/emoji |
+| **`respond-reviews`** | Triage every bot + human PR comment, fix real issues, reply to all |
+| **`fix-ci`** | Diagnose + fix a red FarmGate CI run |
+| **`release`** | Cut a release (version bump + notes) |
 
-It is **self-contained** (no dependency on project-local commands) and delegates the deep checks to the
-roster above: the **Code Reviewer** gates every diff before commit, the **Migration Engineer** owns any
-migration/manifest bump (and the prod-dump `-u` upgrade proof), the **Test Engineer** writes hermetic
-tests, and the **Feature Lead** decomposes a cross-module change into slices first. It never merges
-autonomously — merging is always the human gate. Shipped as a skill, so it **auto-activates** on
-ship/PR tasks — you don't need to remember a slash command:
+`ship` is **self-contained** and delegates the deep checks to the agent roster — the **Code Reviewer**
+gates every diff, the **Migration Engineer** owns migrations + the `-u` upgrade proof, the **Test
+Engineer** writes hermetic tests, the **Feature Lead** slices cross-module work — and never merges
+autonomously.
+
+> **Why only six?** Skills that merely duplicated an agent (deep review, migration scaffolding, writing
+> tests) or were generic/personal (planning, translate, local-stack doctor, reporting commands) were
+> dropped — one capability, one home. Reach for the **agent** when you need domain judgement; the skills
+> are just the workflow around it.
 
 ```
 Ship this.
