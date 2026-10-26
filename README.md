@@ -71,6 +71,8 @@ farmgate-agents/
 │   ├── farmgate-partner-analyst.md
 │   ├── farmgate-rbac-analyst.md
 │   └── farmgate-slack-card-engineer.md
+├── skills/
+│   └── ship/SKILL.md              # ship — full-cycle ship loop (self-contained, auto-activates)
 ├── references/
 │   ├── farmgate.md                # project context, ask-gates, hard rules
 │   ├── odoo.md                    # generic Odoo 16 migration/flush/test patterns
@@ -83,6 +85,28 @@ farmgate-agents/
 ├── scripts/                       # install.sh, validate.py, check_drift.py
 ├── CONTRIBUTING.md                # how to add an agent (keeps the pattern consistent)
 └── .claude-plugin/                # installable as a Claude Code plugin
+```
+
+---
+
+## Workflow skill
+
+Beyond the agents, the plugin ships one skill:
+
+| Skill | What it does |
+|---|---|
+| 🚀 **`ship`** | Full-cycle ship loop for a FarmGate change — preflight → worktree → implement + agent review → local gate (fmt/lint/tests) → upgrade-path proof (migration PRs) → commit → PR (English Why>What body) → matching Plane ticket → CI-to-green → review replies → **human merge gate** → stack + worktree teardown |
+
+It is **self-contained** (no dependency on project-local commands) and delegates the deep checks to the
+roster above: the **Code Reviewer** gates every diff before commit, the **Migration Engineer** owns any
+migration/manifest bump (and the prod-dump `-u` upgrade proof), the **Test Engineer** writes hermetic
+tests, and the **Feature Lead** decomposes a cross-module change into slices first. It never merges
+autonomously — merging is always the human gate. Shipped as a skill, so it **auto-activates** on
+ship/PR tasks — you don't need to remember a slash command:
+
+```
+Ship this.
+Open a PR for this change and take it all the way to the merge gate.
 ```
 
 ---

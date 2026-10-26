@@ -3,6 +3,36 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.6.0]
+
+From a prompt pack to a workflow. The roster answered "which expert for this diff?"; it did not
+answer "how do I take this change from worktree to merged PR without dropping a step?". The team was
+re-deriving the ship loop by hand each time.
+
+- **New `skills/ship/SKILL.md` — the `ship` workflow skill.** A single, self-contained full-cycle ship
+  loop that auto-activates on "ship this / open a PR for this": preflight → worktree (`make
+  add-worktree`) → implement + agent review → local gate
+  (fmt/lint/tests) → split commits → PR (English Why>What body, `--base main`) → **mandatory matching
+  Plane ticket** (full field set) → CI-to-green → reply-coverage scan → **human merge gate** (never
+  merges autonomously, SHA guard) → stack + worktree teardown.
+- **Self-contained, agent-native.** Unlike the project-local `/ship` it is modelled on, this version
+  carries no dependency on other slash commands a plugin user may not have. It delegates the deep checks
+  to the plugin's own roster — Code Reviewer gates every diff, Migration Engineer owns migrations, Test
+  Engineer writes hermetic tests, Feature Lead slices cross-module work — and cites `references/` for the
+  break-main invariants rather than re-embedding them.
+- **UI/UX Before|After capture uses preprod for "before", local for "after".** Rather than booting the
+  local stack twice (once at `main` for before, once on the branch for after), `/ship` screenshots the
+  live preprod deployment (`farmgate-preprod.techcoop.vn`, weekly-refreshed from the prod dump, so it
+  carries real data and reflects current `main`) for the before, and only boots the local branch stack
+  for the after. One local boot, true prod-like baseline, and the before is no longer gated to
+  "capture before you write code".
+- **Conditional upgrade-path proof (Step 3b).** For migration / schema-affecting PRs only, `/ship` now
+  has an executable gate that restores a prod-like dump (preprod/prod, not the CI dump) and runs
+  `-u <module>` before the PR opens — the one step that actually executes the prod upgrade CI never does.
+  Delegates the restore + `-u` recipe to the Migration Engineer agent. Pure logic/UI PRs skip it.
+- First skill in the plugin: adds a `skills/` directory alongside `agents/` and `hooks/`. Shipped as a
+  skill (not a slash command) so it auto-activates on ship/PR tasks and can bundle its own resources.
+
 ## [0.5.1]
 
 Make adoption measurable — the open question after 0.5.0 was not "is the roster complete?"
