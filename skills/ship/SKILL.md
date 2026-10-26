@@ -153,6 +153,27 @@ this loop knows the invariants; this is the only one that actually **executes th
    no "N failures of N tests" line. A failure here is a real prod-break caught before merge — fix it
    (park migration for a referenced-field removal, raw-SQL backfill for a new column, renumber for a
    version collision) and re-run. **Do not open the PR until this upgrade is green.**
+4. **Backfill correctness — a clean upgrade is NOT correct data.** If the migration backfills or
+   transforms rows, assert the result with raw SQL on the restored dump (no ORM) and report concrete
+   numbers, not "looks fine":
+   - **No row left behind:** `SELECT count(*) FROM <table> WHERE <new_col> IS NULL` → must be 0 (or the
+     documented sentinel). Any NULL in a new NOT-NULL/stored column after `-u` = the backfill missed rows.
+   - **Count sanity:** rows changed == rows expected (matches the source query the backfill derives from).
+   - **Spot-check:** read 2–3 known records, confirm the new value equals the hand-computed expected.
+   Put the numbers in the PR (`N rows backfilled, 0 null, spot-check OK`). A mismatch here is silent data
+   corruption CI never sees — fix the migration and re-run.
+5. **Rollback class — declare it; no migration PR merges without one.** Odoo migrations are
+   **forward-only**: `git revert` does NOT undo a schema/data change already applied to prod. Classify the
+   migration and state the revert path in the PR Risk line:
+   - **Additive & reversible** (new nullable column / new table / new xmlid) → reverting the code is safe,
+     the orphan column is harmless. Risk: "Additive — revert code, drop `<col>` if desired."
+   - **Expand/contract (preferred over a one-shot rename/drop)** → ship the additive half first so the
+     *previous* code still runs against the new schema; the destructive half is a later PR. Keeps every
+     deploy revertible.
+   - **Irreversible** (drop/rename column, NOT-NULL, lossy data transform) → there is NO code-only
+     rollback; the only undo is restore-from-snapshot. Say so explicitly ("Irreversible — rollback =
+     restore pre-deploy prod snapshot") so the merge gate is an informed decision, not a surprise. Never
+     hide an irreversible change behind a vague "Low".
 
 ## Step 4 — Open the PR
 
@@ -166,7 +187,7 @@ this loop knows the invariants; this is the only one that actually **executes th
 <1 sentence: the problem / motivation — what breaks or was missing>
 
 ## Risk
-<1 sentence: blast radius + rollback. Migration → note the folder + update command. Else "Low.">
+<1 sentence: blast radius + rollback. Migration → the Step 3b rollback class (additive / expand-contract / irreversible) + its undo path + backfill numbers + the folder & `make update-module`. Else "Low.">
 
 ## Test
 - <1 concrete command or observable step that proves it works>

@@ -3,6 +3,20 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.7.1]
+
+Harden the migration path in `ship` — a clean `-u` was proving too little. Two gates added to Step 3b
+(migration / schema PRs only; everything else unaffected):
+
+- **Backfill correctness.** Step 3b used to pass as long as the upgrade didn't abort. It now also asserts
+  the *data* is right with raw SQL on the restored dump — no NULL left in a new NOT-NULL/stored column,
+  rows-changed == rows-expected, and a 2–3 record spot-check — reported as concrete numbers in the PR. A
+  clean upgrade with a wrong backfill is silent corruption CI never sees.
+- **Rollback class, mandatory.** Odoo migrations are forward-only, so every migration PR must now declare
+  its revert path in the Risk line: additive-&-reversible, expand/contract (preferred over one-shot
+  rename/drop), or irreversible (= restore-from-snapshot, stated explicitly). No migration merges behind a
+  vague "Low".
+
 ## [0.7.0]
 
 Workflow skills, scoped to process glue. 0.6.0 shipped `ship`; this adds the surrounding git/PR/CI/
