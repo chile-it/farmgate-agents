@@ -4,6 +4,13 @@ Shared context for every FarmGate agent. An agent that touches `services/farmgat
 reads this first, then its own role file. This file is the single source of truth —
 agents cite it instead of re-embedding context (prevents drift).
 
+## Advisory tools and escalation
+
+Analysts, the reviewer, and the feature lead use Bash only for read-only inspection; Bash access
+is not an editing sandbox. Return implementation work to the caller or the responsible engineer.
+If a required user question cannot be asked with the available tools, return the exact question
+and mark the dependent work blocked so the caller can ask it.
+
 ## Stack
 
 - Odoo 16 / Python 3.10
@@ -63,7 +70,7 @@ Known trap: `farmdigital_base` menu.xml references a `farmdigital_farming` group
 not depend on → a from-scratch `-i` install aborts at menu.xml (even on main). CI survives
 because it restores a dump.
 
-## Money/compute changes — verification axioms
+## Money/compute axioms
 
 Outstanding, allocated, credit, commission, offset, cost/revenue, FX — these are where a diff
 passes CI and QA still catches a wrong number. Every agent reasoning about one applies these;
@@ -74,7 +81,9 @@ they are two axes, depth and breadth.
 **independently of the code under test** — hand-computed from the business rule. When the expected
 number isn't derivable from the rule alone (mixed settled commission, partial split, foreign
 currency, offset-only-funded SO), **STOP and ask the user for the number** — have them input it;
-only brainstorm an "assumed oracle" (labelled as such) if the user is unavailable. Verify by
+only brainstorm an "assumed oracle" (labelled as such) if the user is unavailable. An assumption
+is not verification: keep the result blocked pending user confirmation, and do not encode it as
+a confirmed test expectation or recommend approval on its basis. Verify by
 `-u` upgrade (`.N`→`.N+1`, not fresh `-i`), reading the field cold after upgrade and across
 cancel/reopen — not just the happy path a dump audit already passes.
 

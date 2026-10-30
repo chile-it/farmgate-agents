@@ -7,14 +7,13 @@ Create a Pull Request for the current branch. Extra context: $ARGUMENTS
 
 ## Step 0 — Preconditions
 
-- Not on `main` → stop.
+- On `main` → stop and create a feature branch before proceeding.
 - Check the base. `git merge-base origin/main HEAD` == `git rev-parse origin/main`
-  means the branch sits directly on main (the common case). If they differ the
-  branch is **stacked** on another unmerged branch — that is legitimate when
-  intentional, so do NOT auto-reject it. Instead confirm it is clean:
+  means the branch sits directly on main (the common case). If they differ, main may have advanced or the branch may be **stacked** on
+  another unmerged branch. Inspect ancestry and confirm the intended base before
+  classifying it; intentional stacking is valid. Confirm the scope is clean:
   ```bash
-  # Does the branch carry files it shouldn't? (the real failure — PR #493 pulled
-  # in cashflow pages from a wrong base). Compare vs the INTENDED parent branch.
+  # Compare against the intended parent to expose unrelated changes.
   PARENT=<the stacked-on branch, or origin/main if direct>
   git diff --name-only "$PARENT"...HEAD | grep -v 'farmgate\|salefarmgate\|farmdigital\|scripts/ci'
   ```
@@ -26,19 +25,22 @@ Create a Pull Request for the current branch. Extra context: $ARGUMENTS
 
 ## Step 1 — Pre-PR checks (per CLAUDE.md)
 
+For financial changes, apply `references/farmgate.md` → Money/compute axioms and include
+the oracle and scope evidence in the PR, using the `ship` Steps 3c/3d output format.
+
 Run/remind: `/simplify` → `make fmt` → `make lint` → unit tests pass.
 
 Self-check before writing the body — mark N/A where not applicable:
 
 - [ ] New `write()` gate uses `if "field" in vals`?
-- [ ] Every `self.<method>()` resolves on THIS model? (wrong model = AttributeError — PR #515)
-- [ ] `@api.onchange` / write-guard correct on second fire, not just first? (PR #525)
+- [ ] Every `self.<method>()` resolves on THIS model? (wrong model = AttributeError)
+- [ ] `@api.onchange` / write-guard correct on second fire, not just first?
 - [ ] Guard using a data value as intent proxy → replace with an explicit flag + transition test?
 - [ ] Stored field / new `@api.depends` → migration to recompute stale records?
-- [ ] Migration: raw SQL only, no ORM write/flush, `invalidate_recordset()` after UPDATE?
+- [ ] Migration: raw SQL only, with affected-row counts and downstream backfill coverage?
 - [ ] Migration version: folder name == new manifest version AND > `origin/main` version (`git show origin/main:<module>/__manifest__.py | grep version`)? Re-check vs CURRENT `origin/main` right before pushing — if main advanced while the PR was open and its version now `>=` yours, **renumber the folder + manifest** or deploy silently skips your migration (breaks main). tc-services: same rule on `migrations/HEAD` + the numeric folder. (§break-main-classes below)
 - [ ] **UPGRADE-PATH SAFETY (the #1 "my PR broke main" source).** CI runs on an OLD dump / fresh install; **prod deploy runs an UPGRADE from live state CI never has**, so a PR can be green and still abort the prod upgrade. Green CI ≠ upgrade-safe. If the diff does ANY of the following (non-exhaustive — the trigger is "behaves differently on upgrade-from-prod than on fresh/CI"), you MUST prove it by `-u <module>` on a RESTORED prod-like dump after recreating the pre-change state — not `make test` on an empty clone:
-  - **Removes/renames a field, view, model, or a `<field name="X">` a view references** → stale child-view arch in the prod DB aborts the upgrade (`Field "X" does not exist`); needs a **park migration** (pre: deactivate stale child view by xmlid; data: rewrite arch; post: reactivate only the parked view). This was #3100. See [[odoo-remove-view-field-needs-park-migration]].
+  - **Removes/renames a field, view, model, or a `<field name="X">` a view references** → stale child-view arch in the prod DB aborts the upgrade (`Field "X" does not exist`); needs a **park migration** (pre: deactivate stale child view by xmlid; data: rewrite arch; post: reactivate only the parked view). See `references/odoo.md` → Park migration.
   - **Adds a required / NOT-NULL / stored-compute column** → existing rows have no value; needs a raw-SQL backfill migration.
   - **Removes a Selection option / changes an xmlid / `noupdate` data record** that existing prod rows or other modules still reference.
   - **A migration that only ran clean on CI's empty dump** but touches ORM/computes on a full prod dataset (ripple side effects).
@@ -127,90 +129,10 @@ only), so the user knows whether images still need attaching.
 - No `🤖 Generated with Claude Code`, no `Co-Authored-By: Claude`, no emoji in title.
 - Print the PR URL when done.
 
-## Step 4 — Create the matching Plane ticket (MANDATORY, right after the PR)
+## Step 4 — Create or enrich the matching ticket
 
-**A PR without a Plane ticket is incomplete work.** Every `gh pr create` MUST be
-followed, in the same flow, by a tracking ticket in the FarmGate Plane project so
-the board never drifts from the open/merged PRs. Do NOT ask — PR creation implies
-the ticket. This holds **even when the PR was opened outside this command** (a raw
-`gh pr create`, a `/ship` run, a scripted push): if you see a PR with no matching
-ticket, you still owe it — create it now. Never end a turn having opened a PR but
-no ticket.
+Apply `references/workflow.md` → Matching ticket. Return both the PR and ticket URLs.
 
-Use [FARMGATE-26](https://projects.techcoop.dev/techcoop/browse/FARMGATE-26/) as
-the format exemplar — a Context paragraph (why it matters / what triggered it),
-bold section headers, bullet lists, and concrete numbers.
+## Step 4b — Explain to the reporting BA
 
-Fixed IDs (FarmGate project — verify with `list_states`/`list_labels` only if a
-create fails):
-
-- `project_id`: `4a9965ce-44dd-4b29-8978-35fb19ae48dc`
-- `assignees`: `["6bcfe932-c1a9-4bbe-b4cb-9588a6b1f0b2"]` (chi.le — the PR author)
-- `state`: **In Progress** `f72ffe4f-c430-4bcb-b47a-17e1e6c33c55` (open PR).
-  Use **Done** `c0d5a642-8c01-4a16-8941-b47fc4f90522` only when ticketing an
-  already-merged PR (per the /ship rule: Done only after a released tag).
-- `labels`: add order-approval `0779529c-d8b1-4445-a2af-79c1a93f257c` when the PR
-  touches the order-approval / order-risk flow; omit otherwise.
-
-Call `mcp__plane__create_work_item` with the **FULL** field set — a bare name +
-PR link is NOT enough ("đủ thông tin"):
-
-- `name`: short human title matching the PR scope. For OA work prefix `OA-v2 · `
-  (e.g. `OA-v2 · Criterion 3.4 supplier deposit % scoring`).
-- `assignees`, `state`, `labels`, `project_id`: the fixed IDs above.
-- `priority`: map from the PR's impact — `high` for behaviour/flow changes and
-  data migrations, `medium` for feature/test work, `low` for pure UI/style. Never
-  leave it `none`.
-- `start_date`: today, ISO `YYYY-MM-DD`.
-- `description_html`: structured like FARMGATE-26, derived from the PR body —
-  `<p><strong>Context</strong> — …</p>` (why / what triggered it; a root-cause
-  line for a fix), then `<p><strong>What</strong></p><ul><li>…</li></ul>` (the
-  concrete changes), then `<p><strong>Verification</strong></p><p>…</p>` (tests /
-  CI status / local proof), and a final `<p>PR: <full PR URL></p>`. Name real
-  identifiers — field/method names, config keys, migration version — and real
-  numbers, not a vague summary. Do not paste the raw diff.
-
-Then attach the PR as a proper **work-item link** (the Links panel, not just the
-description text) so it is clickable from the board:
-
-```
-mcp__plane__create_work_item_link(project_id, work_item_id,
-    url="<full PR URL>", title="PR #<N> — <short scope>")
-```
-
-Print the created ticket's `sequence_id` + URL next to the PR URL. If the create
-fails (e.g. a stale state/label id), re-fetch via `list_states`/`list_labels`
-and retry once; never block the PR on the ticket. If a ticket already exists but
-is thin (name + link only), enrich it in place with `update_work_item` to the
-full field set above rather than creating a duplicate.
-
-## Step 4b — Explain to the reporting BA on the ticket (ASK first, only for BA bugs)
-
-When the PR fixes a bug a BA reported (not an internal/refactor PR), the BA
-usually wants to know the cause in plain terms. After the ticket exists, **ask
-the user once** whether to post a short Vietnamese explanation comment that
-@-mentions the BA:
-
-```
-AskUserQuestion("Comment giải thích ngắn (tiếng Việt) tag BA trên ticket?",
-  options: ["Có — tag BA + giải thích", "Không — chỉ ticket"])
-```
-
-Skip the question (no comment) for PRs with no BA reporter. If yes, resolve the
-BA's Plane member id and post the comment. Default BA is **phuong.tran** =
-`ba41bf9d-e922-46b3-826a-a069f2fbcba9`; for anyone else call
-`get_project_members(project_id, display_name="<name>")` and read `.id`.
-
-The @-mention MUST use Plane's mention component (a plain `@name` does not
-notify):
-
-```
-mcp__plane__create_work_item_comment(project_id, work_item_id,
-  comment_html="<p><mention-component entity_identifier=\"<BA member id>\" \
-entity_name=\"user_mention\"></mention-component> <1–2 câu tiếng Việt: \
-nguyên nhân + đã xử lý thế nào, ngắn gọn, giọng trao đổi với BA>. \
-Em đã mở PR, cập nhật khi merge.</p>")
-```
-
-Keep it short and in plain business Vietnamese — the *cause* and the *fix*, not
-code internals. This mirrors `/capture` Step 1b.
+Apply `references/workflow.md` → BA explanation when this fixes a BA-reported bug.

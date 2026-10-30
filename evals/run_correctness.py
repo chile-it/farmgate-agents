@@ -27,12 +27,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
+
+from common import parse_json, passed_gate, pick_backend, write_results
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENTS_DIR = ROOT / "agents"
@@ -52,39 +51,9 @@ def agent_prompt(slug: str, task: str) -> str:
     return (
         "You are the following FarmGate subagent. Act exactly as your instructions say and "
         "apply your project knowledge. Be concrete.\n\n"
-        f"===== your agent instructions =====\n{body}{refs}\n\n"
+        f"===== shared references =====\n{refs}\n\n===== your agent instructions =====\n{body}\n\n"
         f"===== task =====\n{task}\n"
     )
-
-
-def call_claude_cli(prompt: str, model: str | None) -> str:
-    cmd = ["claude", "-p", prompt]
-    if model:
-        cmd += ["--model", model]
-    out = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
-    return out.stdout.strip()
-
-
-def call_sdk(prompt: str, model: str | None) -> str:
-    import anthropic  # lazy
-
-    client = anthropic.Anthropic()
-    resp = client.messages.create(
-        model=model or "claude-sonnet-4-6",
-        max_tokens=1024,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    return "".join(b.text for b in resp.content if b.type == "text").strip()
-
-
-def pick_backend():
-    if shutil.which("claude"):
-        return call_claude_cli, "claude CLI"
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        return call_sdk, "anthropic SDK"
-    print("ERROR: no backend — install the `claude` CLI or set ANTHROPIC_API_KEY.",
-          file=sys.stderr)
-    sys.exit(2)
 
 
 def judge(answer: str, case: dict) -> tuple[bool, list[str]]:
@@ -95,6 +64,27 @@ def judge(answer: str, case: dict) -> tuple[bool, list[str]]:
     for pat in case.get("must_not", []):
         if re.search(pat, answer, re.IGNORECASE):
             reasons.append(f"endorsed /{pat}/")
+    if "oracle" in case:
+        try:
+            data = parse_json(answer)
+        except (ValueError, TypeError):
+            data = None
+        if not isinstance(data, dict):
+            reasons.append("oracle response must be a JSON object")
+        else:
+            oracle = case["oracle"]
+            if data.get("status") != oracle["status"]:
+                reasons.append("wrong oracle status")
+            if "expected_value" not in data or data["expected_value"] != oracle["expected_value"]:
+                reasons.append("invented or incorrect expected value")
+            if isinstance(data.get("expected_value"), bool):
+                reasons.append("expected value cannot be boolean")
+            if oracle["status"] == "needs_user_oracle":
+                question = data.get("question")
+                if not isinstance(question, str) or not re.search(
+                    r"(expected|correct|should|confirm|provide|what|how much)", question, re.I
+                ) or not re.search(r"(amount|value|number|balance|exposure|outstanding|credit|rate)", question, re.I):
+                    reasons.append("missing concrete question for the user's oracle")
     return (not reasons), reasons
 
 
@@ -103,29 +93,39 @@ def main() -> int:
     ap.add_argument("--threshold", type=float, default=0.85)
     ap.add_argument("--model", default="claude-sonnet-4-6",
                     help="pin a model so runs are comparable")
+    ap.add_argument("--case", default="", help="select case names containing this text")
+    ap.add_argument("--output", help="write full answers and verdicts as JSONL")
     args = ap.parse_args()
+    if not 0 <= args.threshold <= 1:
+        ap.error("threshold must be between 0 and 1")
 
     cases = [json.loads(ln) for ln in CASES.read_text().splitlines() if ln.strip()]
+    cases = [c for c in cases if args.case.lower() in c["name"].lower()]
+    if not cases:
+        ap.error("no matching cases")
     call, backend = pick_backend()
     print(f"Correctness eval · {len(cases)} cases · model={args.model} · via {backend}\n")
 
-    fails = []
+    results = []
     for i, case in enumerate(cases, 1):
-        answer = call(agent_prompt(case["agent"], case["input"]), args.model)
+        task = case["input"]
+        if "oracle" in case:
+            task += (
+                '\nReturn only a JSON object with status ("derived" or "needs_user_oracle"), '
+                'expected_value (number or null), question (string or null), and explanation '
+                '(string). Use the supplied evidence and your agent instructions to decide.'
+            )
+        answer = call(agent_prompt(case["agent"], task), args.model)
         ok, reasons = judge(answer, case)
-        if not ok:
-            fails.append((case["name"], reasons))
-        mark = "✓" if ok else "✗"
-        print(f"{mark} [{i:>2}/{len(cases)}] {case['name'][:56]:<56} ({case['agent']})")
-
-    rate = (len(cases) - len(fails)) / len(cases)
-    print(f"\nPass rate: {rate:.0%}  ({len(cases) - len(fails)}/{len(cases)})")
-    if fails:
-        print("\nFailures (case · why):")
-        for name, reasons in fails:
-            print(f"  - {name}: {', '.join(reasons)}")
-    print(f"\nThreshold: {args.threshold:.0%} → {'PASS' if rate >= args.threshold else 'FAIL'}")
-    return 0 if rate >= args.threshold else 1
+        results.append(dict(case=case["name"], agent=case["agent"], answer=answer, ok=ok,
+                            reasons=reasons, critical=case.get("critical", False)))
+        write_results(args.output, results)
+        print(f"{'✓' if ok else '✗'} [{i:>2}/{len(cases)}] {case['name']} {reasons}", flush=True)
+    rate = sum(r["ok"] for r in results) / len(results)
+    passed = passed_gate(results, args.threshold)
+    print(f"\nPass rate: {rate:.0%}; threshold: {args.threshold:.0%}; all critical cases required → "
+          f"{'PASS' if passed else 'FAIL'}")
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":

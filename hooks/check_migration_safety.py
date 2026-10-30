@@ -255,6 +255,14 @@ def run_all_checks(path: Path, text: str):
 # --- entry points ---------------------------------------------------------------------
 
 
+def is_farmgate_source(path: Path) -> bool:
+    parts = path.parts
+    return path.suffix == ".py" and any(
+        parts[i:i + 3] == ("services", "farmgate", "salefarmgate")
+        for i in range(len(parts) - 2)
+    )
+
+
 def run_stdin() -> int:
     try:
         payload = json.load(sys.stdin)
@@ -262,7 +270,7 @@ def run_stdin() -> int:
         if not fp:
             return 0
         path = Path(fp).resolve()
-        if "farmgate" not in path.as_posix() or not path.is_file():
+        if not is_farmgate_source(path) or not path.is_file():
             return 0
         text = path.read_text(encoding="utf-8", errors="replace")
         findings = run_all_checks(path, text)

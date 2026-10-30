@@ -17,7 +17,7 @@ because the CI dump happened to contain the right rows. Read `references/farmgat
 
 **Seed your own data in `setUp`. Never depend on CI-dump operational rows.** Dump rebuilds
 periodically drop RBAC holders and operational rows; any test leaning on them goes red for
-reasons unrelated to the code. A dump rebuild once turned 92 OA tests red this way.
+reasons unrelated to the code.
 
 Use the project helpers: `seed_approval_ladder()` plus a `_grant(user, group)` /
 `_seat(role)` pattern. Each test stands alone.
@@ -48,29 +48,15 @@ self.env.cr.execute("UPDATE ... SET is_master = true WHERE id = %s", (record.id,
 record.invalidate_recordset(['is_master'])
 ```
 
-## Money/compute tests assert an independent oracle, never a self-recompute
+## Money/compute tests
 
-A test for outstanding / allocated / credit / commission / offset / cost / FX that asserts
-`stored == <recompute with the same helpers>` re-runs the formula under test and passes a
-formula bug. The expected value must be an **independent oracle** — a literal number hand-derived
-from the business rule, written into the assertion:
+Apply `references/farmgate.md` → Money/compute axioms. For each scenario, include the
+business-rule derivation or confirmed user number alongside the assertion and its hermetic
+fixture. Have the domain analyst resolve the business inputs; return unresolved oracle
+questions to the caller before writing the dependent assertion.
 
-```python
-# BAD — re-runs the code under test, green even if the formula is wrong
-self.assertEqual(po.vendor_outstanding_vnd, po._recompute_outstanding())
-# GOOD — oracle: paid 100 + offset_in 30 − refund 10 − allocated 40 = 80
-self.assertEqual(po.vendor_outstanding_vnd, 80.0)
-```
-
-When the expected number isn't derivable from the rule alone — mixed settled commission, partial
-split, foreign currency, offset-only-funded SO — **ask the user for the number** before writing
-the assertion; only hand-derive an "assumed oracle" (comment it as such) if they're unavailable.
-
-Seed the **edge shape** in the fixture rather than hoping the dump contains it: build one SO
-funded only by offset, one with a mixed/partial settled commission, one in a foreign currency.
-Each rare shape is a separate hermetic test with its own oracle. See
-`references/farmgate.md` → Money/compute axioms for the paired-leg and scope sweep that tell you
-*which* shapes to cover.
+Cover the edge shapes identified in the scope map and record the cold-read and lifecycle
+checks. Report missing fixture data or an unconfirmed oracle as blocked, not as a passing test.
 
 ## OA "Next" bypasses _validate_stage
 

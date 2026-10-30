@@ -2,11 +2,11 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Task",
+        "matcher": "Task|Agent",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/hooks/log_agent_usage.py"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/log_agent_usage.py\""
           }
         ]
       }
@@ -17,11 +17,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/hooks/check_slack_channel_passthrough.py"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/check_slack_channel_passthrough.py\""
           },
           {
             "type": "command",
-            "command": "python3 ${CLAUDE_PLUGIN_ROOT}/hooks/check_migration_safety.py"
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/check_migration_safety.py\""
           }
         ]
       }

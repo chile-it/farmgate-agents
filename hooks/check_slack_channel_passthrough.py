@@ -48,10 +48,7 @@ def find_service_root(start: Path) -> Path | None:
 def collect_channels(root: Path):
     """Yield (code, provider, file) for every notify.channel record."""
     for xml in (root / "salefarmgate").glob("*/data/notify_channels.xml"):
-        try:
-            tree = ET.parse(xml)
-        except ET.ParseError:
-            continue
+        tree = ET.parse(xml)
         for rec in tree.iter("record"):
             if rec.get("model") != "notify.channel":
                 continue
@@ -66,10 +63,17 @@ def collect_declared(compose: Path) -> set[str]:
     """Env-var keys declared in the compose file (the x-odoo-env anchor)."""
     declared = set()
     pat = re.compile(r"^\s*(FARMGATE_SLACK_(?:CHANNEL_ID|WEBHOOK_URL)_\w+)\s*:")
+    in_anchor = False
     for line in compose.read_text(encoding="utf-8").splitlines():
-        m = pat.match(line)
-        if m:
-            declared.add(m.group(1))
+        if re.match(r"^x-odoo-env\s*:", line):
+            in_anchor = True
+            continue
+        if in_anchor and line.strip() and not line[0].isspace() and not line.startswith("#"):
+            break
+        if in_anchor:
+            m = pat.match(line)
+            if m:
+                declared.add(m.group(1))
     return declared
 
 
@@ -122,7 +126,11 @@ def run_check(root_arg: str) -> int:
     if not (root / "docker-compose.prod.yml").is_file():
         print(f"no docker-compose.prod.yml under {root}", file=sys.stderr)
         return 2
-    gaps = find_gaps(root)
+    try:
+        gaps = find_gaps(root)
+    except (OSError, ET.ParseError) as exc:
+        print(f"Cannot check Slack passthrough: {exc}", file=sys.stderr)
+        return 2
     if gaps:
         print(report(gaps))
         return 1

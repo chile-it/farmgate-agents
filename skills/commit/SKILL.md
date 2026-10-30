@@ -5,6 +5,9 @@ description: Use when you would run the commit command — Commit per repo conve
 
 Commit the current changes per repo convention. Extra context: $ARGUMENTS
 
+When assessing financial changes, apply `references/farmgate.md` → Money/compute axioms;
+carry unresolved verification evidence forward rather than inferring correctness from CI.
+
 ## Step 0 — Survey
 - `git status` + `git diff` (and `git diff --staged`) to understand the full set of changes.
 - DO NOT `git add -A` / `git add .` — untracked artifacts (xlsx, local analysis scripts) get pulled in easily. Always `git add <specific file>`.

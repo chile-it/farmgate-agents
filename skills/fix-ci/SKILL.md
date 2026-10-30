@@ -5,6 +5,9 @@ description: Use when you would run the fix-ci command — Diagnose and fix fail
 
 Fix CI on PR $ARGUMENTS.
 
+When assessing financial changes, apply `references/farmgate.md` → Money/compute axioms;
+carry unresolved verification evidence forward rather than inferring correctness from CI.
+
 ## Golden rule — one amend, not a new commit
 
 **Never add a new commit for a CI fix.** Always amend the last commit (or the
@@ -244,8 +247,7 @@ the DB** and still names the removed field — so the upgrade aborts
 (`Field "X" does not exist in model "Y"`) before the child gets its new arch.
 **This never shows in CI or fresh install:** CI's dump predates the field and a
 fresh install has no stale child. Only an upgrade from a DB that HAD the field
-(preprod/prod) breaks — the lead had to clean this up in #3100 (the recurring
-"my PR broke main" report). See [[odoo-remove-view-field-needs-park-migration]].
+(preprod/prod) breaks. See `references/odoo.md` → Park migration.
 
 **Fix = a park migration** (raw SQL, keyed on the child view's xmlid), bumping the
 module version to a fresh slot above main (§F):
@@ -255,7 +257,7 @@ module version to a fresh slot above main (§F):
 - **post-migration:** reactivate ONLY the view that was parked (never one an admin
   disabled).
 
-Reproduce locally on CI's dump the way #3100 did: set the child view's arch to
+Reproduce locally on a restored dump: set the child view's arch to
 include the field and the manifest to the pre-removal version, then
 `-u <module>` — `origin/main` exits 255 with the field error, the fixed branch
 exits 0. Amend/add the migration → push.

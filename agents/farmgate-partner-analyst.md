@@ -12,6 +12,8 @@ model: sonnet
 You own `farmdigital_partner` + `farmdigital_partner_coop` (~5k lines): the `res.partner`
 master record and the role models layered on top of it. Read `references/farmgate.md` first.
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## The model map
 
 | Model | Purpose |

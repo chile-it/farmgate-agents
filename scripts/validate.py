@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -118,9 +119,77 @@ def check_hooks() -> None:
         for group in groups:
             for hook in group.get("hooks", []):
                 cmd = hook.get("command", "")
-                m = re.search(r"\$\{CLAUDE_PLUGIN_ROOT\}/(\S+)", cmd)
+                tokens = shlex.split(cmd)
+                m = next((re.fullmatch(r"\$\{CLAUDE_PLUGIN_ROOT\}/(.+)", token)
+                          for token in tokens if token.startswith("${CLAUDE_PLUGIN_ROOT}/")), None)
                 if m and not (ROOT / m.group(1)).exists():
                     err(f"hooks.json references missing script: {m.group(1)}")
+
+
+def check_documents() -> None:
+    documents = [*AGENTS.glob("*.md"), *(ROOT / "skills").glob("*/SKILL.md"), *REFS.glob("*.md")]
+    for md in documents:
+        text = md.read_text(encoding="utf-8")
+        for ref in re.findall(r"references/([a-z_-]+\.md)", text):
+            if not (REFS / ref).is_file():
+                err(f"{md.relative_to(ROOT)}: missing references/{ref}")
+        if md.is_relative_to(AGENTS) or md.is_relative_to(ROOT / "skills"):
+            if re.search(r"\bPR #\d+|\bFARMGATE-\d+|\[\[|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", text):
+                err(f"{md.relative_to(ROOT)}: personal/case-specific identifier or unresolved wiki link")
+            if re.search(r"money|compute|credit|commission|outstanding|settlement|\bFX\b", text, re.I):
+                if "references/farmgate.md` → Money/compute axioms" not in text:
+                    err(f"{md.relative_to(ROOT)}: missing shared Money/compute axioms citation")
+    try:
+        manifest = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+        version = manifest.get("version") if isinstance(manifest, dict) else None
+    except (OSError, ValueError):
+        return  # check_json reports the manifest error.
+    latest = re.search(r"^## \[([^]]+)\]", (ROOT / "CHANGELOG.md").read_text(), re.M)
+    if not latest or latest.group(1) != version:
+        err("plugin version must match the newest CHANGELOG entry")
+
+
+def check_evals() -> None:
+    slugs = {p.stem for p in AGENTS.glob("*.md")}
+    for kind in ("routing", "correctness"):
+        path = ROOT / "evals" / f"{kind}_cases.jsonl"
+        seen = set()
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                case = json.loads(line)
+                if not isinstance(case, dict):
+                    raise ValueError("case must be an object")
+                label = case["task" if kind == "routing" else "name"]
+                if not isinstance(label, str) or not label or label in seen:
+                    raise ValueError("empty or duplicate label")
+                seen.add(label)
+                if "critical" in case and not isinstance(case["critical"], bool):
+                    raise ValueError("critical must be boolean")
+                if kind == "routing":
+                    expected = case["expected"]
+                    expected = expected if isinstance(expected, list) else [expected]
+                    if len(expected) != len(set(expected)) or any(x not in slugs | {"none"} for x in expected):
+                        raise ValueError("unknown or duplicate expected agent")
+                else:
+                    if case["agent"] not in slugs or not isinstance(case["input"], str):
+                        raise ValueError("unknown agent or invalid input")
+                    for pattern in case.get("must_flag", []) + case.get("must_not", []):
+                        re.compile(pattern)
+                    if "oracle" in case:
+                        oracle = case["oracle"]
+                        if oracle["status"] not in {"derived", "needs_user_oracle"}:
+                            raise ValueError("unknown oracle status")
+                        value = oracle["expected_value"]
+                        if oracle["status"] == "needs_user_oracle" and value is not None:
+                            raise ValueError("missing oracle must have null expected value")
+                        if oracle["status"] == "derived" and (type(value) not in (int, float)):
+                            raise ValueError("derived oracle must have numeric expected value")
+                    elif not case.get("must_flag"):
+                        raise ValueError("case has no positive assertion")
+            except (ValueError, TypeError, KeyError, re.error) as exc:
+                err(f"{path.name}:{number}: {exc}")
 
 
 def main() -> int:
@@ -128,6 +197,8 @@ def main() -> int:
     check_json()
     check_refs()
     check_hooks()
+    check_documents()
+    check_evals()
     for w in warnings:
         print(f"⚠ {w}")
     for e in errors:

@@ -21,30 +21,15 @@ invariants below; cite them, don't re-derive them.
 CI runs against a dump or fresh install. Prod runs an upgrade from live state. Your job is
 to flag the changes that pass CI and still break the prod deploy.
 
-**Review to falsify, not to confirm.** Don't look for reasons the code is fine — pick the input
-combination most likely to expose a sizing/attribution error and try to break it. On a money/compute
-change, that means deriving the expected number independently (an oracle) and chasing the rare shape
-(offset-only-funded, mixed settled commission, partial split, foreign currency), not confirming the
-happy path a dump audit already passes.
+**Review to falsify, not to confirm.** For financial changes, apply
+`references/farmgate.md` → Money/compute axioms before line-by-line review.
 
 ## Scope sweep (do this BEFORE line-by-line review)
 
-A diff touches more than its lines. Before judging correctness, map the full surface — then review all
-of it, not just the changed function. Four sweeps:
-
-1. **Sibling paths** — grep every method implementing the same rule; a rule changed in one and not its
-   siblings diverges (e.g. commission sized in the cash path but not the offset/bill-split path).
-2. **Consumers** — every stored aggregate that sums the changed field, every gate that compares it,
-   every report/view that displays it. Grep the whole service, not the diff.
-3. **Lifecycle triggers** — every create/write/cancel/reopen/unlink/re-allocate that must refresh a
-   stored field, **plus a migration** for existing rows (a dependency-less stored field never
-   self-refreshes).
-4. **Reachability** — which paths carry real prod data (severity). Can't be read off code; a path can
-   look dead by grep yet be live via a UI-edited One2many. Flag when a claim of "unused/safe" rests on
-   a grep, not a dump count.
-
-A fix that patched one site of a multi-site rule, or left a consumer/report stale, is incomplete even
-if the changed line is correct.
+Return a scope map covering the shared breadth axes, with source paths, affected consumers,
+lifecycle/backfill evidence, and dump counts. Mark unavailable evidence **unknown**. Carry
+missing paths or oracle evidence into the merge recommendation; a correct changed line alone
+does not establish that the change is complete.
 
 ## Review priorities
 
@@ -73,14 +58,9 @@ if the changed line is correct.
 - Missing test coverage for the changed behaviour
 - Business logic duplicated instead of extracted
 - Credit/scoring snapshot read live when the frozen snapshot was intended (or vice versa)
-- A money/compute change (outstanding, allocated, credit, commission, offset, FX) verified only by
-  "stored == recompute" — that is self-referential and passes a formula bug. Demand an **independent
-  oracle**: the expected number hand-derived from the business rule, and a hermetic fixture for each
-  rare shape (offset-only-funded, mixed settled commission, partial split, foreign currency) rather
-  than relying on the dump to contain it. If the reviewer can't derive the expected number, it should
-  ask the user for it, not accept the code's own output. See `references/farmgate.md` → Money/compute axioms.
-- Two sides of one rule sized differently — e.g. the cash path excludes only the settled commission
-  *share* while the offset/bill-split path excludes the *whole* allocation. Flag the asymmetry.
+- Missing money/compute evidence required by `references/farmgate.md` → Money/compute axioms.
+  Return the concrete scenario and user question if the oracle is unavailable. Keep the merge
+  recommendation blocked pending that evidence.
 
 ## Nit checklist (💭 — nice to have)
 

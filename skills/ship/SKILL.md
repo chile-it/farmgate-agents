@@ -177,80 +177,30 @@ this loop knows the invariants; this is the only one that actually **executes th
 
 ## Step 3c — Correctness oracle (financial / compute PRs)
 
-Run this when the diff changes a **money/compute** — anything touching vendor/partner
-**outstanding**, **allocated**, paid, **credit** availability, **commission**, **offset**,
-settlement, FX conversion, or a `@api.depends`/stored financial field. It catches the class
-Step 3b skips: a *formula* bug in a compute, which can be green on CI, green on a plain `-u`,
-and still produce the **wrong number**. This is the PR #4488 lesson (a commission-share sizing
-bug that a 0-mismatch dump audit missed).
+For financial formulas or stored financial fields, apply `references/farmgate.md` →
+Money/compute axioms. Complete the Step 3d scope map before choosing scenarios.
+Delegate domain-rule analysis to the relevant analyst and fixture/assertion work to the
+Test Engineer. The Code Reviewer evaluates the resulting evidence.
 
-**Posture: review to FALSIFY, not to confirm.** "Run the dump, see 0 mismatch" is a confirmation
-stance — it finds reasons the code is fine. Instead pick the input combination most likely to expose
-a sizing/attribution error and try to break it. Same dump, opposite stance, opposite result.
-
-Why a dump audit alone is blind — and the three things that actually catch it:
-
-1. **Oracle, never a self-recompute.** "Stored == recompute" always passes when both run the
-   *same changed formula* — a formula bug agrees with itself. You MUST compare the code's output
-   to an **independent expected value**: hand-derived from the business rule, not produced by the
-   code under test.
-   - **If you cannot confidently derive the expected number, ASK THE USER.** Use `AskUserQuestion`
-     with the concrete scenario filled in — e.g. *"PO 100 nhận offset, 20 là commission đã settle,
-     split trọn sang 1 SO sống. Vendor exposure đúng phải là bao nhiêu?"* — and take the number the
-     user types as the oracle. Do not invent one, and do not fall back to recomputing with the code.
-   - **Only if the user is unavailable** may you brainstorm the oracle yourself: state the business
-     rule explicitly, derive the number step by step, and label it an *assumed* oracle the user must
-     confirm before the PR is called verified.
-2. **Manufacture the failing shape — do not trust the dump to contain it.** Bugs live in rare
-   intersections (offset-only-funded + full/partial split + mixed settled commission + foreign
-   currency). Prod's existing rows are mostly the common shape, so "0 mismatch over N real rows" is
-   *vacuously* true for a shape that has 0 rows. Seed a hermetic fixture for each edge combination the
-   compute must handle, then check it against the oracle from step 1.
-3. **Upgrade the REAL version boundary, then read cold.** Restore a prod-like dump at the **pre-change
-   version (.N)** and upgrade to the **PR version (.N+1)** — that is the only run that executes the
-   migration against rows carrying the *old* stored value. A fresh `-i`/`-u` on an empty DB never runs
-   the migration and never has a stale pre-upgrade row, so it proves nothing about the backfill. After
-   the upgrade, read the persisted value with **no business write in between** — a stored field with no
-   `@api.depends` keeps its column until something writes the row, so any write *heals* a stale value
-   and hides a missing/wrong backfill. Then exercise the state transitions the hooks must cover —
-   **cancel / reopen / re-allocate** — asserting the persisted balance each time without a manual
-   recompute.
-
-Report each oracle check in the PR as `scenario → expected X (oracle: user / rule), got X`. A number
-that only ever agreed with itself is not verified.
+Record each scenario in the PR:
+`inputs → expected value → oracle source (user / business rule) → observed value → status`.
+Include the fixture, run command, cold-read result across the applicable version boundary,
+and lifecycle results required by the shared axioms. A missing oracle is **blocked**, with
+the exact question for the user. A brainstormed assumption remains unverified.
 
 ## Step 3d — Scope map (before judging correctness)
 
-Step 3c checks a number is right **in depth** (one scenario). This checks you looked **in breadth** —
-every place the change ripples. A diff touches more than its lines: PR #4488's commission bug lived in
-*three* methods, broke *four* reports, missed a *cancel/reopen* hook, and shipped with *no migration* —
-none of which is visible by reading only the changed function. Map the surface first, then review all
-of it, not just the diff.
+Apply the breadth sweep in `references/farmgate.md` → Money/compute axioms. Record:
 
-Four sweeps — do them explicitly and list what each turns up:
+| Area | Evidence to attach |
+|---|---|
+| Sibling paths and paired legs | Methods/flows found, their owners, and any missing counterpart |
+| Consumers | Aggregates, gates, reports and panels affected |
+| Lifecycle | Refresh triggers, storage decision and backfill coverage |
+| Reachability | Dump query, row count per edge shape and resulting priority |
 
-1. **Sibling paths (symmetry).** One business rule often lives in several methods. Grep for every place
-   that implements the same rule and confirm they move together — a rule changed in one and not its
-   siblings silently diverges. (#4488: commission sized in the cash path `_commission_share_vnd`, the
-   offset→SO path, AND the bill-split path — fixing one left two inconsistent.) If you change a
-   `_commission_*`/`_paid_*`/`_allocated_*`/attribution helper, grep the siblings before you stop.
-2. **Consumers (blast radius).** A changed field value ripples to everything that reads it. Trace every
-   stored aggregate that sums it, every gate/threshold that compares it, and every report/view that
-   displays it — grep the whole service, not the diff's files. (#4488: `vendor_outstanding` feeds
-   supplier totals, available-credit, the AR/AP checklist report, and the realtime report.) A value
-   fixed in one place and stale in a report is still a bug.
-3. **Lifecycle triggers.** A stored field is only as correct as the set of events that refresh it.
-   Enumerate every path that changes the underlying data — create / write / **cancel** / **reopen** /
-   unlink / re-allocate — and confirm each refreshes the field, **plus a migration to backfill existing
-   rows** (a dependency-less stored field never self-refreshes). (#4488: the cancel/reopen hook found
-   vendors only through cash rows, missing offset-reached ones; and no migration → stale existing POs.)
-4. **Reachability (severity).** Of the paths above, which carry real prod data decides what actually
-   bites vs what's latent. This cannot be read off the code — a path can look dead by grep yet be live
-   in prod (a One2many edited through the UI shows no `.create()`). Query the dump to count real rows
-   per path and label each finding **live** or **latent** accordingly.
-
-Record the map in the PR: `siblings: [...], consumers: [...], triggers: [...], reachability: live/latent`.
-A fix that patched one site of a four-site rule is not done.
+Use **unknown** when a dump count is unavailable; do not label an unmeasured path latent.
+Carry uncovered paths and unanswered oracle questions into the review recommendation.
 
 ## Step 4 — Open the PR
 
@@ -284,42 +234,10 @@ Never invent or ASCII-fake a screenshot.
   `gh pr edit <N> --title "… (FARMGATE-NNN)"` once Step 5 returns it. Every PR title carries its ticket ref.
 - Print the PR URL.
 
-## Step 5 — Create the matching Plane ticket (MANDATORY, right after the PR)
+## Step 5 — Create or enrich the matching ticket
 
-**A PR without a Plane ticket is incomplete work.** Do NOT ask — PR creation implies the ticket. This
-holds even for PRs opened outside this command: a PR with no matching ticket still owes one.
-
-Fixed IDs (FarmGate Plane project — re-fetch with `list_states`/`list_labels` only if a create fails):
-
-- `project_id`: `4a9965ce-44dd-4b29-8978-35fb19ae48dc`
-- `assignees`: `["6bcfe932-c1a9-4bbe-b4cb-9588a6b1f0b2"]` (chi.le — PR author)
-- `state`: **In Progress** `f72ffe4f-c430-4bcb-b47a-17e1e6c33c55` (open PR). Use **Done**
-  `c0d5a642-8c01-4a16-8941-b47fc4f90522` only when ticketing an already-merged PR (Done only after a released tag).
-- `labels`: add order-approval `0779529c-d8b1-4445-a2af-79c1a93f257c` when the PR touches the
-  order-approval / order-risk flow; omit otherwise.
-
-Call `mcp__plane__create_work_item` with the **FULL** field set (a bare name + PR link is not enough):
-`name` (short human title; OA work prefix `OA-v2 · `), `assignees`, `state`, `labels`, `project_id`,
-`priority` (high = behaviour/flow + migrations, medium = feature/test, low = pure UI; never `none`),
-`start_date` (today ISO), and `description_html` structured as:
-`<p><strong>Context</strong> — …</p>` (why / trigger / root cause for a fix), then
-`<p><strong>What</strong></p><ul><li>…</li></ul>` (concrete changes — name real field/method/migration
-identifiers + real numbers), then `<p><strong>Verification</strong></p><p>…</p>` (tests / CI / local
-proof), then `<p>PR: <full PR URL></p>`. Don't paste the raw diff.
-
-Then attach the PR as a clickable **work-item link** (Links panel, not just description text):
-```
-mcp__plane__create_work_item_link(project_id, work_item_id, url="<PR URL>", title="PR #<N> — <short scope>")
-```
-Print the ticket `sequence_id` + URL next to the PR URL. A thin existing ticket (name + link only) →
-enrich it in place with `update_work_item`, never duplicate.
-
-**BA-reported bug?** After the ticket exists, **ask once** whether to post a short Vietnamese
-explanation comment that @-mentions the reporting BA (cause + fix in plain business terms, not code
-internals). The mention MUST use Plane's mention component (`<mention-component entity_identifier="<id>"
-entity_name="user_mention"></mention-component>`) — a plain `@name` does not notify. Default BA
-phuong.tran = `ba41bf9d-e922-46b3-826a-a069f2fbcba9`; others → `get_project_members(project_id,
-display_name="<name>")`. Skip for internal/refactor PRs.
+Apply `references/workflow.md` → Matching ticket and, for BA-reported bugs, BA explanation.
+Return both URLs and any unresolved tracker work. Merging alone does not mark a ticket Done.
 
 ## Step 6 — CI to green, then review comments
 

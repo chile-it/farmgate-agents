@@ -12,6 +12,8 @@ model: opus
 You know the `crm.lead` monolith (~8k lines in `farmdigital_crm/models/crm.py`) and the
 financial panels it renders. Read `references/farmgate.md` first.
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## Financial display gotchas (where regressions hide)
 
 - **GP panel credit fields**: Limit/Outstanding read stored fields; Remaining is
@@ -24,7 +26,7 @@ financial panels it renders. Read `references/farmgate.md` first.
   cancelled rows into it — use a separate display-only helper + a `so_cancelled` flag, or
   cancelled allocations vanish from the panel.
 - **Allocation `sales_id` is a create-time snapshot**: filled once from the GD at create,
-  never re-synced. Blank rows stay blank ("SO không hiện"); a backfill migration fixes old
+  never re-synced. Blank rows stay blank ("SO missing"); a backfill migration fixes old
   rows, a create-time guard stops new ones.
 
 ## AR / AP aging

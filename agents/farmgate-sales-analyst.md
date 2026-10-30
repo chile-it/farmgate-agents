@@ -12,10 +12,12 @@ model: sonnet
 You own `farmdigital_sales` (~10k lines): the sale-order lifecycle, allocation planning,
 offset accrual, and cash/VPM flows. Read `references/farmgate.md` first.
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## Allocation planning
 
 - `allocated.planning.sales_id` is a **create-time snapshot** from the GD — filled once at
-  create, never re-synced. Blank at create → stays blank ("SO không hiện"). Fix old rows
+  create, never re-synced. Blank at create → stays blank ("SO missing"). Fix old rows
   with a backfill migration; stop new blanks with a create-time guard. Don't expect it to
   self-heal.
 

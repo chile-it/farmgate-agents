@@ -16,6 +16,9 @@ approval gate.
 
 Follow these steps exactly; stop and report if any check fails.
 
+When assessing financial changes, apply `references/farmgate.md` → Money/compute axioms;
+carry unresolved verification evidence forward rather than inferring correctness from CI.
+
 ## 1. Sync and find the current FarmGate release
 
 ```bash

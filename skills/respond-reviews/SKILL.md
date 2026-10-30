@@ -5,6 +5,9 @@ description: Use when you would run the respond-reviews command — Check all re
 
 Check and respond to ALL review comments (bot + human) on PR $ARGUMENTS.
 
+When assessing financial changes, apply `references/farmgate.md` → Money/compute axioms;
+carry unresolved verification evidence forward rather than inferring correctness from CI.
+
 ## Step 0 — Fetch all review comments
 
 Parse repo from the PR argument (URL or bare number — bare number uses current repo):

@@ -54,28 +54,25 @@ def migrate(cr, version):
 
 ### Park migration (removing a view-referenced field)
 
-A field still referenced by a view arch will abort the next upgrade. Park the arch
-BEFORE removing the field from source:
+A field still referenced by active child views can abort parent-view validation during
+upgrade. Use a targeted pre/data/post sequence with the Migration Engineer:
 
-```python
-def migrate(cr, version):
-    if not version:
-        return
-    cr.execute("""
-        UPDATE ir_ui_view
-        SET arch_db = regexp_replace(arch_db::text,
-            '<field name="my_field"[^>]*/?>', '', 'g')::xml
-        WHERE arch_db::text LIKE '%my_field%'
-    """)
-```
+1. Resolve the affected child views by exact xmlid and record which are currently active.
+2. In the pre-migration, park only those active views using raw SQL; retain their IDs for
+   the post-migration in the upgrade transaction.
+3. Load the corrected view definitions without the removed field.
+4. In the post-migration, reactivate only the recorded views. Preserve views an administrator
+   had already disabled. Log counts and verify against the pre-change version on a dump.
+
+Do not replace XML by casting `arch_db::text` back to `xml`: translated view architecture
+must preserve its storage type and language mappings. Inspect the schema before any SQL edit.
 
 ## Flush scope
 
 ```python
 env.flush_all()               # drains ALL envs on the cursor — rarely what you want
-env.flush_model('sale.order') # flush one model
-env.flush_recordset(records)  # flush specific records
-env.flush_recordset(records, ['field_a'])  # flush specific fields
+env['sale.order'].flush_model(['field_a'])  # flush fields on one model
+records.flush_recordset(['field_a'])        # flush fields on specific records
 ```
 
 Validating one side-effect? Use the scoped variants. `flush_all()` has transaction-wide

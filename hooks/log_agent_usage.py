@@ -6,7 +6,7 @@ from the build — only from behaviour. This logs every FarmGate subagent dispat
 after a few weeks, there is real data to decide which agents to keep, refresh, or cut —
 instead of guessing. An agent nobody invokes is maintenance debt, not coverage.
 
-It fires on the Task tool (how a subagent is dispatched) and appends one TSV line per
+It fires on the Task or Agent tool (how a subagent is dispatched) and appends one TSV line per
 FarmGate dispatch to the usage log (default `~/.claude/farmgate-agents-usage.log`):
 
     <iso-timestamp>\t<subagent_type>
@@ -36,7 +36,7 @@ def run_stdin() -> int:
     try:
         payload = json.load(sys.stdin)
         tool = payload.get("tool_name") or payload.get("tool") or ""
-        if tool != "Task":
+        if tool not in {"Task", "Agent"}:
             return 0
         agent = (payload.get("tool_input", {}) or {}).get("subagent_type", "") or ""
         if "farmgate" not in agent.lower():
@@ -53,7 +53,7 @@ def run_stdin() -> int:
 def run_report() -> int:
     path = log_path()
     if not path.is_file():
-        print(f"No usage log yet at {path} — no FarmGate agent has been dispatched.")
+        print(f"No usage log yet at {path} — dispatch history is unavailable.")
         return 0
     rows = [ln.split("\t", 1) for ln in path.read_text(encoding="utf-8").splitlines() if "\t" in ln]
     if not rows:

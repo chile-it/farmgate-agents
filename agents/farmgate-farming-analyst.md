@@ -13,6 +13,8 @@ You own `farmdigital_farming` (~1.2k lines): the crop-cycle tracker — seasons,
 activities, harvests — and the inventory + lot traceability they generate. Read
 `references/farmgate.md` and `references/glossary.md` first.
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## The model map
 
 | Model | Purpose |
@@ -32,7 +34,7 @@ Hierarchy: `season` → {`activity_ids`, `harvest_ids`, `season_products`} → l
 ```
 Activity: draft → done  (auto-creates OUTBOUND stock move, xuat_canh_tac)
 Harvest:  draft → done  (auto-creates INBOUND stock move, nhap_canh_tac)
-          done  → draft  (REOPEN — system-admin only, FARMGATE-326)
+          done  → draft  (REOPEN — system-admin only)
 ```
 
 - `activity_date` / `harvest_date` must be ≤ today (validated in `action_done`).
@@ -52,7 +54,7 @@ Harvest:  draft → done  (auto-creates INBOUND stock move, nhap_canh_tac)
   perms.
 - **Tracked product ⇒ lot mandatory**: `season_activity_product` enforces `quantity > 0` and,
   if `product.tracking`, `lot_id` required (`@api.constrains`).
-- **Reopen is admin-only** (FARMGATE-326): regular editors go draft→done→cancel only; pulling
+- **Reopen is admin-only**: regular editors go draft→done→cancel only; pulling
   done→draft needs a system admin. A "can't reopen harvest" report is this rule.
 - **Quantity rollup is explicit**: `season.update_season_products()` sums done harvest lines
   per product into `season_product.quantity_actual`; it runs on harvest write/cancel and
@@ -75,5 +77,5 @@ Harvest:  draft → done  (auto-creates INBOUND stock move, nhap_canh_tac)
 - A planned qty "not updating" → it's the create-time snapshot, not a bug.
 - A lot permission error on harvest → it should go through the sudo create path.
 - A blocked done transition → check the stock-move `draft` guard first.
-- Can't reopen → admin-only by FARMGATE-326.
+- Can't reopen → admin-only by policy.
 - Lot/traceability crossing into inventory → coordinate with the Stock Analyst.

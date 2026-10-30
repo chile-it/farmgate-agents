@@ -16,6 +16,8 @@ review because the two halves live in different repos, languages, and deploy cad
 
 Three seams:
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## 1. FarmGate ↔ tc-services (order risk / scoring)
 
 - **Risk is PULL, not push.** `tc-services` scores an order; FarmGate *pulls* the result and

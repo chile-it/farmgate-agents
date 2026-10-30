@@ -12,6 +12,8 @@ model: sonnet
 You own `farmdigital_buy` (~11k lines): purchasing, vendor bills, payables, and the AP side
 of the books. Read `references/farmgate.md` first.
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## AP aging formula
 
 - Approved AP per PO = `(Bill − Claim) − Paid − receive + given + refund`.

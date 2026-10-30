@@ -7,7 +7,10 @@ on:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -15,12 +18,13 @@ jobs:
           python-version: "3.12"
       - name: Validate structure (frontmatter, JSON, references)
         run: python scripts/validate.py
+      - name: Offline regression tests (eval gates, drift, hooks)
+        run: python -m unittest discover -s tests -v
 
   routing-eval:
     runs-on: ubuntu-latest
     # Routing eval needs a model. Runs only when ANTHROPIC_API_KEY is configured
     # as a repo secret; otherwise it is skipped (not a failure).
-    if: ${{ github.event_name == 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,7 +40,7 @@ jobs:
             echo "ANTHROPIC_API_KEY not set — skipping routing eval."
             exit 0
           fi
-          python evals/run_routing.py --threshold 0.85
+          python evals/run_routing.py --threshold 0.85 --output routing-results.jsonl
       - name: Correctness (planted-bug golden cases)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -45,4 +49,11 @@ jobs:
             echo "ANTHROPIC_API_KEY not set — skipping correctness eval."
             exit 0
           fi
-          python evals/run_correctness.py --threshold 0.85
+          python evals/run_correctness.py --threshold 0.85 --output correctness-results.jsonl
+      - name: Preserve model answers and verdicts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: '*-results.jsonl'
+          if-no-files-found: ignore

@@ -13,6 +13,8 @@ You build the Slack approval cards FarmGate posts for the OA flow and keep the o
 delivering. Read `references/farmgate.md` first; cards reference OA concepts from
 `farmgate-oa-analyst`.
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## The silent-failure trap
 
 `FARMGATE_SLACK_CHANNEL_ID_<CODE>` must be declared in the compose `x-odoo-env` anchor, or

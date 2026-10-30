@@ -14,6 +14,8 @@ You own the stock×sales integration — `farmdigital_extension_stock_sales` (~5
 the allocation-edge graph, delivery settlement, and the report views. Read
 `references/farmgate.md` first.
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## The model map
 
 | Model | Purpose |

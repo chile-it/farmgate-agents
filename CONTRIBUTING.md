@@ -55,8 +55,8 @@ Then the body, in this order:
 Every agent **declares its tool surface and model tier** in frontmatter — scoped, not inherited.
 
 - **`tools:`** — advisory agents (every analyst + the code reviewer) are **read-only**
-  (`Read, Grep, Glob, Bash`): their job is to reason and report, so they must not be able to
-  edit files by accident. Agents that produce code (migration / test / Slack-card engineers)
+  (`Read, Grep, Glob, Bash`): their job is to reason and report, so they must not edit files or mutate databases. Bash can write, so this is an explicit
+  behavioural restriction, not a tool sandbox; see `references/farmgate.md`. Agents that produce code (migration / test / Slack-card engineers)
   add `Write, Edit`. Grant the minimum that lets the agent do its job.
 - **`model:`** — **Opus** for the hard-reasoning agents (code reviewer, migration engineer, OA
   analyst, CRM analyst, seam analyst, feature lead), where a missed invariant is expensive.
@@ -68,7 +68,8 @@ Every agent **declares its tool surface and model tier** in frontmatter — scop
 ## Validate & eval before you open a PR
 
 ```bash
-python scripts/validate.py                 # structure: frontmatter, JSON, references links
+python scripts/validate.py                 # structure, references, eval data, version pairing
+python -m unittest discover -s tests -v    # offline eval/drift/hook regression tests
 python evals/run_routing.py                # routing accuracy (needs `claude` CLI or API key)
 python evals/run_correctness.py            # does the agent catch its planted footgun?
 python scripts/check_drift.py --farmgate <tc-api>   # addons + cited source paths still exist
@@ -76,7 +77,7 @@ python scripts/check_drift.py --farmgate <tc-api>   # addons + cited source path
 
 Added or renamed an agent? Add a routing case to `evals/routing_cases.jsonl` so its auto-pick
 is covered, and — if the agent guards a non-obvious invariant — a planted-bug case to
-`evals/correctness_cases.jsonl`. CI runs `validate.py` on every PR and both evals when
+`evals/correctness_cases.jsonl`. CI runs `validate.py` and offline regression tests on PRs and main pushes, and both evals when
 `ANTHROPIC_API_KEY` is set.
 
 ## After adding

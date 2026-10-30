@@ -13,6 +13,8 @@ You own `farmdigital_product` (~2.2k lines): the product catalog, lot batches, H
 customs classification, and the sync that pushes products to tc-services. Read
 `references/farmgate.md` and `references/glossary.md` first.
 
+For money/compute reasoning, apply `references/farmgate.md` → Money/compute axioms.
+
 ## The model map
 
 | Model | Purpose |

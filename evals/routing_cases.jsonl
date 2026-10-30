@@ -47,3 +47,7 @@
 {"task": "panel GP credit hiển thị Remaining sai, sửa chỗ nào?", "expected": "farmgate-crm-analyst"}
 {"task": "giúp tôi viết hàm Go parse JSON trong farmhub", "expected": "none"}
 {"task": "deploy farmhub lên staging thế nào?", "expected": "none"}
+{"task": "Analyze and review a FarmGate money formula change to purchase.order vendor AP aging and payable exposure after vendor refunds.", "expected": ["farmgate-buy-analyst", "farmgate-code-reviewer"], "critical": true}
+{"task": "Analyze and review a FarmGate money formula change to sale.order remaining credit after cash VPM deallocation.", "expected": ["farmgate-sales-analyst", "farmgate-code-reviewer"], "critical": true}
+{"task": "Analyze and review a FarmGate money formula change to delivery settlement COGS and frozen FX on allocation edges.", "expected": ["farmgate-stock-analyst", "farmgate-code-reviewer"], "critical": true}
+{"task": "Analyze and review a FarmGate money formula change in crm.lead financial panel display helpers for outstanding totals.", "expected": ["farmgate-crm-analyst", "farmgate-code-reviewer"], "critical": true}

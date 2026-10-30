@@ -60,25 +60,17 @@ One migration = one logical change. Split unrelated changes into separate number
 
 ## Park migration (removing a view-referenced field)
 
-Ship this BEFORE removing the field from source, or the next upgrade aborts:
-
-```python
-def migrate(cr, version):
-    if not version:
-        return
-    cr.execute("""
-        UPDATE ir_ui_view
-        SET arch_db = regexp_replace(arch_db::text,
-            '<field name="<field>"[^>]*/?>', '', 'g')::xml
-        WHERE arch_db::text LIKE '%<field>%'
-    """)
-```
+Apply `references/odoo.md` → Park migration. Return the exact affected xmlids, the
+pre/data/post sequence, and proof that previously inactive views remain inactive.
 
 ## Backfill migrations
 
-Only write a backfill when prod actually holds the broken data. Confirm against prod
-(read-only tool if allowed, otherwise ask the user) before assuming rows need fixing.
-A backfill for data that doesn't exist is risk with no upside.
+Apply `references/farmgate.md` → Money/compute axioms for financial stored fields.
+Establish the affected population with read-only queries on an authorized prod-shaped dump.
+If data is unavailable, report reachability as unknown and request the evidence; do not
+omit a required backfill because a grep or fresh installation shows no affected rows.
+Mirror the corrected rule in raw SQL, cover downstream stored fields, and report expected
+versus changed row counts and the rollback path.
 
 ## Prove upgrade-safety
 

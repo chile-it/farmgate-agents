@@ -3,6 +3,34 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.13.0]
+
+Harden the existing oracle/scope discipline and its tooling; retain the 15-agent roster.
+
+- **Evals:** four critical domain-plus-reviewer routing cases and nine critical financial
+  oracle cases, including non-derivable commission/split/FX, unavailable-user escalation,
+  self-recompute rejection and a derivable negative-balance control. Critical failures cannot
+  hide in the 85% aggregate threshold. Preserve raw answers and verdicts as JSONL.
+- **Harness isolation:** model CLI calls have no tools, MCP servers, local settings or session
+  persistence; backend errors fail the run. Routing rejects ambiguous answers and tied votes.
+  Structured oracle answers require a missing value and a concrete user question when blocked.
+- **CI:** run offline regression tests on Linux and macOS; enable model evals on main pushes
+  as well as PRs when an API key is configured, and retain their result artifacts.
+- **Drift/validation:** scan agents, skills and shared references, resolve qualified source
+  paths rather than matching only a basename, skip incomplete auto-discovered checkouts, and
+  reject invalid explicit roots. Validate eval data, shared-axiom citations, generic identifiers
+  and paired plugin/changelog versions.
+- **Prompts:** cite the shared Money/compute axioms instead of duplicating their rules; preserve
+  role-specific evidence formats. Unconfirmed oracle assumptions stay blocked. Remove remaining
+  incident/ticket references and personal tracker IDs. Fix the inverted create-pr branch guard;
+  share ticket tracking with runtime identity resolution and Done only after release.
+- **Migration guidance:** consolidate targeted view parking, preserve previously inactive views,
+  correct scoped-flush examples, and carry unknown reachability as missing evidence instead of
+  silently dropping a required cascade backfill.
+- **Hooks:** quote plugin paths, log both Task and Agent dispatches, scope migration checks to
+  FarmGate Python sources, and require Slack passthrough keys in the Odoo anchor. Standalone
+  Slack checks report malformed XML as a check error; hook mode retains fail-open behaviour.
+
 ## [0.12.0]
 
 Close the loop at the point the discipline is actually *encoded* — the test — and make it DRY so every
