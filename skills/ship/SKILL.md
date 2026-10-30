@@ -175,6 +175,43 @@ this loop knows the invariants; this is the only one that actually **executes th
      restore pre-deploy prod snapshot") so the merge gate is an informed decision, not a surprise. Never
      hide an irreversible change behind a vague "Low".
 
+## Step 3c — Correctness oracle (financial / compute PRs)
+
+Run this when the diff changes a **money/compute** — anything touching vendor/partner
+**outstanding**, **allocated**, paid, **credit** availability, **commission**, **offset**,
+settlement, FX conversion, or a `@api.depends`/stored financial field. It catches the class
+Step 3b skips: a *formula* bug in a compute, which can be green on CI, green on a plain `-u`,
+and still produce the **wrong number**. This is the PR #4488 lesson (a commission-share sizing
+bug that a 0-mismatch dump audit missed).
+
+Why a dump audit alone is blind — and the three things that actually catch it:
+
+1. **Oracle, never a self-recompute.** "Stored == recompute" always passes when both run the
+   *same changed formula* — a formula bug agrees with itself. You MUST compare the code's output
+   to an **independent expected value**: hand-derived from the business rule, not produced by the
+   code under test.
+   - **If you cannot confidently derive the expected number, ASK THE USER.** Use `AskUserQuestion`
+     with the concrete scenario filled in — e.g. *"PO 100 nhận offset, 20 là commission đã settle,
+     split trọn sang 1 SO sống. Vendor exposure đúng phải là bao nhiêu?"* — and take the number the
+     user types as the oracle. Do not invent one, and do not fall back to recomputing with the code.
+   - **Only if the user is unavailable** may you brainstorm the oracle yourself: state the business
+     rule explicitly, derive the number step by step, and label it an *assumed* oracle the user must
+     confirm before the PR is called verified.
+2. **Manufacture the failing shape — do not trust the dump to contain it.** Bugs live in rare
+   intersections (offset-only-funded + full/partial split + mixed settled commission + foreign
+   currency). Prod's existing rows are mostly the common shape, so "0 mismatch over N real rows" is
+   *vacuously* true for a shape that has 0 rows. Seed a hermetic fixture for each edge combination the
+   compute must handle, then check it against the oracle from step 1.
+3. **Read cold, and drive the transitions.** A stored field with no `@api.depends` keeps its column
+   value until something writes the row — so any write before your read *heals* a stale value and
+   hides a missing/wrong backfill. Read the persisted value with **no business write in between**
+   (as the upgrade left it), and exercise the state transitions the hooks must cover —
+   **cancel / reopen / re-allocate** — asserting the persisted balance each time without a manual
+   recompute.
+
+Report each oracle check in the PR as `scenario → expected X (oracle: user / rule), got X`. A number
+that only ever agreed with itself is not verified.
+
 ## Step 4 — Open the PR
 
 **Base `main`. English body. Optimize for the reviewer — Why > What. Never restate the diff.**

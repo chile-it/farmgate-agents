@@ -3,6 +3,26 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.9.0]
+
+Add a correctness-oracle discipline for financial/compute PRs — the class a prod-dump
+audit structurally misses (PR #4488: a commission-share sizing bug that a 0-mismatch
+audit over real rows passed).
+
+- **`ship` gains Step 3c — Correctness oracle.** Triggers on money/compute diffs
+  (outstanding, allocated, credit, commission, offset, FX, stored financial fields) — the
+  gap Step 3b skipped, since it only runs for migration/schema PRs while a formula bug is
+  pure logic. It mandates three things a dump audit can't do: (1) an **independent oracle**
+  instead of a self-recompute — and **when the expected number isn't derivable, ASK THE
+  USER** (`AskUserQuestion`) and take their figure, only brainstorming a labelled *assumed*
+  oracle if the user is unavailable; (2) **manufactured edge-shape fixtures** rather than
+  trusting the dump to contain the rare combination; (3) a **cold read + state transitions**
+  (cancel/reopen/re-allocate) so a stale stored value isn't healed by a write before the read.
+- **FarmGate Code Reviewer** now flags a money/compute change verified only by
+  "stored == recompute" (self-referential), demands an independent oracle + edge fixtures,
+  and flags two sides of one rule sized differently (cash excludes the commission *share*,
+  offset/bill-split excludes the *whole* allocation).
+
 ## [0.8.0]
 
 Audit pass over the workflow skills — fix one actively-wrong skill and two
