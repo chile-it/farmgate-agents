@@ -184,6 +184,10 @@ Step 3b skips: a *formula* bug in a compute, which can be green on CI, green on 
 and still produce the **wrong number**. This is the PR #4488 lesson (a commission-share sizing
 bug that a 0-mismatch dump audit missed).
 
+**Posture: review to FALSIFY, not to confirm.** "Run the dump, see 0 mismatch" is a confirmation
+stance — it finds reasons the code is fine. Instead pick the input combination most likely to expose
+a sizing/attribution error and try to break it. Same dump, opposite stance, opposite result.
+
 Why a dump audit alone is blind — and the three things that actually catch it:
 
 1. **Oracle, never a self-recompute.** "Stored == recompute" always passes when both run the
@@ -202,10 +206,13 @@ Why a dump audit alone is blind — and the three things that actually catch it:
    currency). Prod's existing rows are mostly the common shape, so "0 mismatch over N real rows" is
    *vacuously* true for a shape that has 0 rows. Seed a hermetic fixture for each edge combination the
    compute must handle, then check it against the oracle from step 1.
-3. **Read cold, and drive the transitions.** A stored field with no `@api.depends` keeps its column
-   value until something writes the row — so any write before your read *heals* a stale value and
-   hides a missing/wrong backfill. Read the persisted value with **no business write in between**
-   (as the upgrade left it), and exercise the state transitions the hooks must cover —
+3. **Upgrade the REAL version boundary, then read cold.** Restore a prod-like dump at the **pre-change
+   version (.N)** and upgrade to the **PR version (.N+1)** — that is the only run that executes the
+   migration against rows carrying the *old* stored value. A fresh `-i`/`-u` on an empty DB never runs
+   the migration and never has a stale pre-upgrade row, so it proves nothing about the backfill. After
+   the upgrade, read the persisted value with **no business write in between** — a stored field with no
+   `@api.depends` keeps its column until something writes the row, so any write *heals* a stale value
+   and hides a missing/wrong backfill. Then exercise the state transitions the hooks must cover —
    **cancel / reopen / re-allocate** — asserting the persisted balance each time without a manual
    recompute.
 

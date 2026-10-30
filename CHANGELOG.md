@@ -3,6 +3,19 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.9.1]
+
+Complete the 0.9.0 oracle discipline with the two parts it was missing — the *mindset* and the
+*version boundary*.
+
+- **Falsify, don't confirm.** Both `ship` Step 3c and the FarmGate Code Reviewer now state the review
+  posture explicitly: pick the input most likely to break the sizing and try to break it, instead of
+  running the dump to confirm it's fine. Same dump, opposite stance, opposite result.
+- **Upgrade the real version boundary.** Step 3c point 3 now spells out: restore a dump at the
+  **pre-change version (.N)** and upgrade to **.N+1** — the only run that executes the migration
+  against rows holding the *old* stored value. A fresh `-i`/`-u` on an empty DB runs no migration and
+  carries no stale row, so it proves nothing about the backfill.
+
 ## [0.9.0]
 
 Add a correctness-oracle discipline for financial/compute PRs — the class a prod-dump

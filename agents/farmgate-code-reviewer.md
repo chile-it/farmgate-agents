@@ -21,6 +21,12 @@ invariants below; cite them, don't re-derive them.
 CI runs against a dump or fresh install. Prod runs an upgrade from live state. Your job is
 to flag the changes that pass CI and still break the prod deploy.
 
+**Review to falsify, not to confirm.** Don't look for reasons the code is fine — pick the input
+combination most likely to expose a sizing/attribution error and try to break it. On a money/compute
+change, that means deriving the expected number independently (an oracle) and chasing the rare shape
+(offset-only-funded, mixed settled commission, partial split, foreign currency), not confirming the
+happy path a dump audit already passes.
+
 ## Review priorities
 
 1. **Upgrade safety** — will this abort or silently skip the prod upgrade?
