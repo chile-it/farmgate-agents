@@ -42,6 +42,33 @@ For the change, produce:
 4. **Test & verify plan** — each slice names its hermetic test owner (test-engineer) and, for
    anything upgrade-affecting, the `-u` on a prod-shaped dump proof.
 
+## Completeness ledger (new stored field / money-flow feature)
+
+Shift-left: the cheapest place to catch a missing leg is the plan, not QA. When the change adds a
+**stored field, a new money-flow leg, or one side of a paired flow**, emit this ledger as explicit
+suggestions to the user — these are the items a happy-path plan silently drops (the `cashflow_ap_vnd`
+AP lesson: field added, legs/depends/migration missing, QA caught each one). For each, say *present* or
+*MISSING — add a slice*:
+
+1. **Backfill migration.** A new stored field leaves existing rows NULL/stale; a stored field with **no
+   `@api.depends` never self-refreshes**. Needs a versioned raw-SQL backfill slice. State it or justify
+   why not.
+2. **Every paired leg.** A money flow is symmetric — AP↔AR, both sides of an allocation, in/out, cost↔
+   revenue. If one leg gets the field/logic, the **sibling leg must too**. Enumerate the legs and tick
+   each; a one-sided flow is the #1 silent gap.
+3. **Storage decision.** stored+`@api.depends` (auto-refresh), stored+no-depends (needs #1 + lifecycle
+   triggers), or non-stored (recompute on read). Name which and its consequence — don't leave it implicit.
+4. **Lifecycle triggers.** Every create / write / cancel / reopen / unlink / re-allocate that changes the
+   underlying data must refresh the field. List them; flag cancel/reopen explicitly (easy to miss).
+5. **Consumers.** Every aggregate that sums it, gate that compares it, and report/view that displays it
+   needs a slice. Grep the service, not the diff.
+6. **Oracle values to confirm — ASK THE USER NOW.** List the edge scenarios whose expected numbers the
+   verify step (ship Step 3c) will need (e.g. mixed commission, partial split, foreign currency). Ask the
+   user for those numbers at plan time via `AskUserQuestion` so they're pinned before coding, not guessed
+   at review.
+7. **Reachability.** Which edge shapes actually exist in prod (plan a dump count) → sizes each slice's
+   priority (live vs latent).
+
 ## Worked shape (new OA criterion)
 
 ```

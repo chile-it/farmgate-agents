@@ -3,6 +3,21 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.11.0]
+
+Shift the correctness/scope discipline **left to plan time** — the cheapest place to catch a missing
+leg is the plan, not QA (the `cashflow_ap_vnd` AP lesson: field added, legs/depends/migration missing,
+QA caught each one after the fact).
+
+- **FarmGate Feature Lead gains a Completeness ledger.** When a change adds a stored field, a money-flow
+  leg, or one side of a paired flow, the planner now emits an explicit present/MISSING ledger the user
+  sees up front: (1) backfill migration (a no-`@api.depends` stored field never self-refreshes); (2)
+  every paired leg (AP↔AR, both allocation sides, in/out) — the #1 silent gap; (3) the storage decision
+  (stored+depends / stored+no-depends / non-stored) stated, not implicit; (4) lifecycle triggers incl.
+  cancel/reopen; (5) consumers (aggregates, gates, reports); (6) the oracle numbers the verify step will
+  need — **asked of the user at plan time** so they're pinned before coding; (7) reachability (prod data
+  per edge shape) to size priority.
+
 ## [0.10.0]
 
 Add the second review axis the oracle discipline didn't cover — **scope** (breadth). Step 3c proves a
