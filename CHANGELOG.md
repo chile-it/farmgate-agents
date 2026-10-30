@@ -3,6 +3,23 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.10.0]
+
+Add the second review axis the oracle discipline didn't cover — **scope** (breadth). Step 3c proves a
+number right *in depth* (one scenario); this proves you looked everywhere the change ripples. PR #4488's
+commission bug lived in three methods, broke four reports, missed a cancel/reopen hook, and shipped with
+no migration — none visible by reading only the changed function.
+
+- **`ship` gains Step 3d — Scope map.** Before judging correctness, run four explicit sweeps and record
+  what each turns up: (1) **sibling paths** — grep every method implementing the same rule, they must
+  move together; (2) **consumers** — every aggregate/gate/report downstream of the changed value; (3)
+  **lifecycle triggers** — every create/write/cancel/reopen/unlink/re-allocate that must refresh a
+  stored field, plus a backfill migration; (4) **reachability** — query the dump for which paths carry
+  real data (severity), since a path can look dead by grep yet be live via a UI-edited One2many.
+- **FarmGate Code Reviewer** now opens with the same scope sweep before line-by-line review, and treats
+  a one-site patch of a multi-site rule — or a stale consumer/report — as incomplete even when the
+  changed line is correct.
+
 ## [0.9.1]
 
 Complete the 0.9.0 oracle discipline with the two parts it was missing — the *mindset* and the

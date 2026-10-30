@@ -27,6 +27,25 @@ change, that means deriving the expected number independently (an oracle) and ch
 (offset-only-funded, mixed settled commission, partial split, foreign currency), not confirming the
 happy path a dump audit already passes.
 
+## Scope sweep (do this BEFORE line-by-line review)
+
+A diff touches more than its lines. Before judging correctness, map the full surface — then review all
+of it, not just the changed function. Four sweeps:
+
+1. **Sibling paths** — grep every method implementing the same rule; a rule changed in one and not its
+   siblings diverges (e.g. commission sized in the cash path but not the offset/bill-split path).
+2. **Consumers** — every stored aggregate that sums the changed field, every gate that compares it,
+   every report/view that displays it. Grep the whole service, not the diff.
+3. **Lifecycle triggers** — every create/write/cancel/reopen/unlink/re-allocate that must refresh a
+   stored field, **plus a migration** for existing rows (a dependency-less stored field never
+   self-refreshes).
+4. **Reachability** — which paths carry real prod data (severity). Can't be read off code; a path can
+   look dead by grep yet be live via a UI-edited One2many. Flag when a claim of "unused/safe" rests on
+   a grep, not a dump count.
+
+A fix that patched one site of a multi-site rule, or left a consumer/report stale, is incomplete even
+if the changed line is correct.
+
 ## Review priorities
 
 1. **Upgrade safety** — will this abort or silently skip the prod upgrade?

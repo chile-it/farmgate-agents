@@ -219,6 +219,39 @@ Why a dump audit alone is blind — and the three things that actually catch it:
 Report each oracle check in the PR as `scenario → expected X (oracle: user / rule), got X`. A number
 that only ever agreed with itself is not verified.
 
+## Step 3d — Scope map (before judging correctness)
+
+Step 3c checks a number is right **in depth** (one scenario). This checks you looked **in breadth** —
+every place the change ripples. A diff touches more than its lines: PR #4488's commission bug lived in
+*three* methods, broke *four* reports, missed a *cancel/reopen* hook, and shipped with *no migration* —
+none of which is visible by reading only the changed function. Map the surface first, then review all
+of it, not just the diff.
+
+Four sweeps — do them explicitly and list what each turns up:
+
+1. **Sibling paths (symmetry).** One business rule often lives in several methods. Grep for every place
+   that implements the same rule and confirm they move together — a rule changed in one and not its
+   siblings silently diverges. (#4488: commission sized in the cash path `_commission_share_vnd`, the
+   offset→SO path, AND the bill-split path — fixing one left two inconsistent.) If you change a
+   `_commission_*`/`_paid_*`/`_allocated_*`/attribution helper, grep the siblings before you stop.
+2. **Consumers (blast radius).** A changed field value ripples to everything that reads it. Trace every
+   stored aggregate that sums it, every gate/threshold that compares it, and every report/view that
+   displays it — grep the whole service, not the diff's files. (#4488: `vendor_outstanding` feeds
+   supplier totals, available-credit, the AR/AP checklist report, and the realtime report.) A value
+   fixed in one place and stale in a report is still a bug.
+3. **Lifecycle triggers.** A stored field is only as correct as the set of events that refresh it.
+   Enumerate every path that changes the underlying data — create / write / **cancel** / **reopen** /
+   unlink / re-allocate — and confirm each refreshes the field, **plus a migration to backfill existing
+   rows** (a dependency-less stored field never self-refreshes). (#4488: the cancel/reopen hook found
+   vendors only through cash rows, missing offset-reached ones; and no migration → stale existing POs.)
+4. **Reachability (severity).** Of the paths above, which carry real prod data decides what actually
+   bites vs what's latent. This cannot be read off the code — a path can look dead by grep yet be live
+   in prod (a One2many edited through the UI shows no `.create()`). Query the dump to count real rows
+   per path and label each finding **live** or **latent** accordingly.
+
+Record the map in the PR: `siblings: [...], consumers: [...], triggers: [...], reachability: live/latent`.
+A fix that patched one site of a four-site rule is not done.
+
 ## Step 4 — Open the PR
 
 **Base `main`. English body. Optimize for the reviewer — Why > What. Never restate the diff.**
