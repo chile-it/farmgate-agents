@@ -3,6 +3,22 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.12.0]
+
+Close the loop at the point the discipline is actually *encoded* — the test — and make it DRY so every
+domain analyst inherits it, not just the reviewer.
+
+- **Money/compute verification axioms moved into `references/farmgate.md`** (the shared file every FarmGate
+  agent reads first). Two axes stated once: depth (independent oracle, never `stored == recompute`; ask the
+  user for non-derivable numbers; `-u` upgrade + cold read + cancel/reopen) and breadth (sibling paths,
+  paired legs, consumers, lifecycle + reachability). The buy/sales/stock/crm domain analysts now inherit the
+  discipline for free instead of each re-embedding it.
+- **FarmGate Test Engineer gains the oracle-in-test rule.** A money/compute test must assert an independent
+  hand-derived number, not a self-recompute that re-runs the formula under test; seed the edge shape
+  (offset-only-funded, mixed/partial settled commission, foreign currency) in the fixture rather than hoping
+  the dump contains it; ask the user for the expected number when it isn't derivable from the rule.
+- Code Reviewer's oracle checklist now cites the shared axioms instead of a specific PR.
+
 ## [0.11.0]
 
 Shift the correctness/scope discipline **left to plan time** — the cheapest place to catch a missing

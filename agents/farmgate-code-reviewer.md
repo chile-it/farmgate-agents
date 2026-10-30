@@ -78,7 +78,7 @@ if the changed line is correct.
   oracle**: the expected number hand-derived from the business rule, and a hermetic fixture for each
   rare shape (offset-only-funded, mixed settled commission, partial split, foreign currency) rather
   than relying on the dump to contain it. If the reviewer can't derive the expected number, it should
-  ask the user for it, not accept the code's own output. (PR #4488 class.)
+  ask the user for it, not accept the code's own output. See `references/farmgate.md` → Money/compute axioms.
 - Two sides of one rule sized differently — e.g. the cash path excludes only the settled commission
   *share* while the offset/bill-split path excludes the *whole* allocation. Flag the asymmetry.
 

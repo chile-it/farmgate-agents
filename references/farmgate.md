@@ -63,6 +63,34 @@ Known trap: `farmdigital_base` menu.xml references a `farmdigital_farming` group
 not depend on → a from-scratch `-i` install aborts at menu.xml (even on main). CI survives
 because it restores a dump.
 
+## Money/compute changes — verification axioms
+
+Outstanding, allocated, credit, commission, offset, cost/revenue, FX — these are where a diff
+passes CI and QA still catches a wrong number. Every agent reasoning about one applies these;
+they are two axes, depth and breadth.
+
+**Depth — independent oracle, not self-recompute.** A test or review that only checks
+`stored == recompute()` re-runs the buggy formula and passes. The expected number must be derived
+**independently of the code under test** — hand-computed from the business rule. When the expected
+number isn't derivable from the rule alone (mixed settled commission, partial split, foreign
+currency, offset-only-funded SO), **STOP and ask the user for the number** — have them input it;
+only brainstorm an "assumed oracle" (labelled as such) if the user is unavailable. Verify by
+`-u` upgrade (`.N`→`.N+1`, not fresh `-i`), reading the field cold after upgrade and across
+cancel/reopen — not just the happy path a dump audit already passes.
+
+**Breadth — scope sweep before judging one function.** A diff touches more than its lines:
+1. **Sibling paths** — grep every method implementing the same rule. A rule fixed in the cash
+   path but not the offset / bill-split path diverges (e.g. commission excluded by sized *share*
+   in one, by *whole* allocation in another).
+2. **Paired legs** — a money flow is symmetric: AP↔AR, both allocation sides, in/out, cost↔revenue.
+   If one leg gets the field/logic the sibling leg must too. A one-sided flow is the #1 silent gap.
+3. **Consumers** — every aggregate that sums it, gate that compares it, report/view/panel that
+   displays it. Grep the whole service, not the diff.
+4. **Lifecycle + reachability** — a stored field with no `@api.depends` never self-refreshes: needs
+   a backfill migration + every create/write/cancel/reopen/unlink/re-allocate trigger. Severity
+   can't be read off code — a path can look dead by grep yet be live via a UI-edited One2many;
+   count real rows on a dump before calling anything latent.
+
 ## Key models
 
 | Model | File | Notes |

@@ -48,6 +48,30 @@ self.env.cr.execute("UPDATE ... SET is_master = true WHERE id = %s", (record.id,
 record.invalidate_recordset(['is_master'])
 ```
 
+## Money/compute tests assert an independent oracle, never a self-recompute
+
+A test for outstanding / allocated / credit / commission / offset / cost / FX that asserts
+`stored == <recompute with the same helpers>` re-runs the formula under test and passes a
+formula bug. The expected value must be an **independent oracle** — a literal number hand-derived
+from the business rule, written into the assertion:
+
+```python
+# BAD — re-runs the code under test, green even if the formula is wrong
+self.assertEqual(po.vendor_outstanding_vnd, po._recompute_outstanding())
+# GOOD — oracle: paid 100 + offset_in 30 − refund 10 − allocated 40 = 80
+self.assertEqual(po.vendor_outstanding_vnd, 80.0)
+```
+
+When the expected number isn't derivable from the rule alone — mixed settled commission, partial
+split, foreign currency, offset-only-funded SO — **ask the user for the number** before writing
+the assertion; only hand-derive an "assumed oracle" (comment it as such) if they're unavailable.
+
+Seed the **edge shape** in the fixture rather than hoping the dump contains it: build one SO
+funded only by offset, one with a mixed/partial settled commission, one in a foreign currency.
+Each rare shape is a separate hermetic test with its own oracle. See
+`references/farmgate.md` → Money/compute axioms for the paired-leg and scope sweep that tell you
+*which* shapes to cover.
+
 ## OA "Next" bypasses _validate_stage
 
 The OA-gate branch of `action_next_stage` skips `_validate_stage`, so a required-field
