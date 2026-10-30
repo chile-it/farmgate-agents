@@ -28,9 +28,11 @@ If no worktree exists for the branch, create one:
 ```bash
 # Use the standard make target (sets up env symlinks etc.)
 make add-worktree BRANCH=$BRANCH
-# OR for a fast temp worktree (no setup needed for read+push):
-git -C ~/Documents/Techcoop/tc-api worktree add \
-  ~/Documents/Techcoop/tc-api/.worktrees/$(echo $BRANCH | tr '/' '-') \
+# OR a fast temp worktree (read+push only, no make setup) — derive the repo root,
+# never hardcode a home path. Run this from any existing tc-api checkout:
+ROOT=$(git rev-parse --show-toplevel)
+git -C "$ROOT" worktree add \
+  "$ROOT/.worktrees/$(echo $BRANCH | tr '/' '-')" \
   origin/$BRANCH
 ```
 

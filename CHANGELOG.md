@@ -3,6 +3,29 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.8.0]
+
+Audit pass over the workflow skills — fix one actively-wrong skill and two
+portability/cleanliness issues.
+
+- **`release` rewritten for the tc-api monorepo.** It still targeted the archived
+  `Techcoop-vn/sale_farmgate` repo: `release/v*` tags, a `build-release.yml`
+  `:latest` promotion, and a manual `gh release create`. FarmGate now ships from
+  `Techcoop-vn/tc-api` by pushing a **`farmgate/vX.Y.Z`** tag, and
+  `release-farmgate.yml` builds, auto-creates the GitHub Release, and deploys
+  preprod → production. The old skill would have read the wrong tag series,
+  computed a wrong version, and cut a tag that never triggers a FarmGate deploy.
+  Step 7 (exclude-a-PR) rewritten for tc-api's protected main.
+- **`fix-ci` no longer hardcodes a home path.** The temp-worktree fallback used an
+  author-specific `~/Documents/Techcoop/tc-api` path; it now derives the repo root
+  with `git rev-parse --show-toplevel` so it works in any checkout.
+- **`commit` dropped internal memory slugs** (`feedback_*`) that were meaningless
+  to a plugin user.
+- **`create-pr` Step 0 no longer rejects legitimate stacked PRs.** It flagged any
+  branch not sitting directly on main; it now treats stacking as valid and instead
+  checks the diff vs the intended parent for non-farmgate contamination (the real
+  PR #493 failure), and asks for the parent PR to be noted in the body.
+
 ## [0.7.1]
 
 Harden the migration path in `ship` — a clean `-u` was proving too little. Two gates added to Step 3b

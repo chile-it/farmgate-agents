@@ -8,7 +8,19 @@ Create a Pull Request for the current branch. Extra context: $ARGUMENTS
 ## Step 0 — Preconditions
 
 - Not on `main` → stop.
-- `git merge-base origin/main HEAD` must equal `git rev-parse origin/main`. If not, flag it — branch was based off another unmerged branch (lesson: PR #493 pulled in cashflow pages from wrong base).
+- Check the base. `git merge-base origin/main HEAD` == `git rev-parse origin/main`
+  means the branch sits directly on main (the common case). If they differ the
+  branch is **stacked** on another unmerged branch — that is legitimate when
+  intentional, so do NOT auto-reject it. Instead confirm it is clean:
+  ```bash
+  # Does the branch carry files it shouldn't? (the real failure — PR #493 pulled
+  # in cashflow pages from a wrong base). Compare vs the INTENDED parent branch.
+  PARENT=<the stacked-on branch, or origin/main if direct>
+  git diff --name-only "$PARENT"...HEAD | grep -v 'farmgate\|salefarmgate\|farmdigital\|scripts/ci'
+  ```
+  Empty output = clean (only this PR's farmgate files). Any output = contaminated
+  base → stop and flag. If stacked, note the parent PR in the body so the reviewer
+  knows the merge order.
 - Collect scope: `git log <merge-base>..HEAD --oneline` + `git diff <merge-base>..HEAD --stat`.
 - Branch not pushed or open PR already exists (`gh pr list --head <branch>`) → handle accordingly (push only after user agrees; edit existing PR instead of creating a new one).
 

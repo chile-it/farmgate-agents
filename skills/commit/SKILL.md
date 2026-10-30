@@ -12,12 +12,12 @@ Commit the current changes per repo convention. Extra context: $ARGUMENTS
 ## Step 1 — Split by logical layer
 - **One commit = one self-contained logical change** (CLAUDE.md). Do NOT batch unrelated work into a single commit.
 - If the working tree mixes several concerns → propose splitting into N commits, stating which file belongs to which commit.
-- **During a PR review cycle**: do NOT commit per individual comment — batch the fixes and wait until the user says "review done" before committing (feedback_pr_review_commit_batching).
+- **During a PR review cycle**: do NOT commit per individual comment — batch the fixes and wait until the user says "review done" before committing.
 
 ## Step 2 — Message
 Conventional commit: `type(scope): short description` (imperative). Types used in this repo: `feat` `fix` `chore` `style` `test` `docs` `refactor` `ci` `perf`. Scope = domain/module name (e.g. `outstanding`, `stock`, `buy`, `sales`).
 - Body (if needed) explains the **why**, does not restate the diff.
-- **ABSOLUTELY NOT**: `Co-Authored-By: Claude`, `🤖 Generated with Claude Code`, or emoji prefixes (✨/🔧/🐛). These are hard repo rules (feedback_no_coauthor, feedback_no_emoji_commits).
+- **ABSOLUTELY NOT**: `Co-Authored-By: Claude`, `🤖 Generated with Claude Code`, or emoji prefixes (✨/🔧/🐛). These are hard repo rules.
 
 ## Step 3 — Confirm, then commit
 - The current branch must NOT be `main` (CLAUDE.md: never develop directly on main). If on main → stop and propose creating a branch.
