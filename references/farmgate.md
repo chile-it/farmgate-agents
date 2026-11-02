@@ -87,6 +87,13 @@ a confirmed test expectation or recommend approval on its basis. Verify by
 `-u` upgrade (`.N`→`.N+1`, not fresh `-i`), reading the field cold after upgrade and across
 cancel/reopen — not just the happy path a dump audit already passes.
 
+**Mutation check — a test only counts if it goes red when the asserted line is broken.** Before
+trusting a money/compute/ACL test, mentally (or actually) break the code it guards — delete the
+subtraction, invert the sign, drop the `.sudo()` — and confirm the test would FAIL. A test that
+stays green against a broken implementation proves nothing (the classic same-record false-positive:
+asserting a value against the very record that produced it). State, per key test, what broken code
+it would catch.
+
 When the oracle is a prod-dump `stored == live` audit, the **"live" expression must mirror the
 stored field's documented semantics**, or you manufacture false mismatches and misread a PASS as
 FAIL. Read the field's definition for override / snapshot / pre-override intent and match it: e.g.
@@ -96,6 +103,15 @@ value on a **pre-existing** field (already on `origin/main`) whose consumers gua
 (`NULL > threshold` is false in SQL, same as `0`) is not a regression — don't expand a focused PR's
 backfill to coerce unrelated pre-existing NULLs→0.
 
+**Rounding & FX direction.** A number can be right in formula and wrong in cents. Check three things
+separately: (a) **rate direction** — multiply vs divide, and *which* rate (Bill rate vs weighted VPM
+vs VPM-for-FX-difference; COGS cost basis = Bill rate, VPM only for the FX difference); a flipped
+direction passes small-number tests and explodes on real magnitudes. (b) **rounding mode & place** —
+`TRUNC` vs `ROUND`, VND vs USD precision; a runtime that `ROUND`s and a SQL backfill that `TRUNC`s
+disagree by cents per row. (c) **accumulation order** — rounding each line then summing ≠ summing then
+rounding; across thousands of lines the drift exceeds a 1.0-VND audit tolerance and hides. Assert the
+exact expected cents, not an approximate, for at least one multi-line FX fixture.
+
 **Breadth — scope sweep before judging one function.** A diff touches more than its lines:
 1. **Sibling paths** — grep every method implementing the same rule. A rule fixed in the cash
    path but not the offset / bill-split path diverges (e.g. commission excluded by sized *share*
@@ -104,10 +120,14 @@ backfill to coerce unrelated pre-existing NULLs→0.
    If one leg gets the field/logic the sibling leg must too. A one-sided flow is the #1 silent gap.
 3. **Consumers** — every aggregate that sums it, gate that compares it, report/view/panel that
    displays it. Grep the whole service, not the diff.
-4. **Lifecycle + reachability** — a stored field with no `@api.depends` never self-refreshes: needs
-   a backfill migration + every create/write/cancel/reopen/unlink/re-allocate trigger. Severity
-   can't be read off code — a path can look dead by grep yet be live via a UI-edited One2many;
-   count real rows on a dump before calling anything latent.
+4. **Lifecycle + reachability + depends completeness** — a stored field with no `@api.depends` never
+   self-refreshes: needs a backfill migration + every create/write/cancel/reopen/unlink/re-allocate
+   trigger. For a **search-based stored compute** (one that sums records it `search()`es, not an ORM
+   relation), every field the search filters on needs a REAL `@api.depends` path — a dependency on a
+   *computed* One2many is a silent no-op, so the stored value never refreshes when that leg changes;
+   audit ALL legs of the formula in one pass, not the one that prompted the report. Severity can't be
+   read off code — a path can look dead by grep yet be live via a UI-edited One2many; count real rows
+   on a dump before calling anything latent.
 5. **Execution privilege (Odoo ACL, not business-RBAC)** — for code reachable from a *user-triggered*
    write (`create`/`write`/`unlink`/`compute`/`onchange`/`constraint`), find the minimum Odoo group
    that can trigger it, then check every **cross-model read** it does (allocations, payments, partner,
@@ -119,6 +139,22 @@ backfill to coerce unrelated pre-existing NULLs→0.
    allocations without sudo while cancel/reopen already sudo). It is Odoo framework ACL
    (`ir.model.access.csv` on `res.groups`), not the `farmdigital_rbac` seat/role layer — though
    FarmGate RBAC assigns the very groups whose ACL decides this.
+6. **Archived rows & display-vs-financial split** — two recurring FarmGate traps. (a) Odoo hides
+   `active=False` rows by default: a sum/search silently drops cancelled/archived allocations (or an
+   `active_test=False` context pulls them back in where it shouldn't) — decide per aggregate whether
+   archived records belong, and check the `active_test` context around every money search. (b) A
+   *display* helper and a *financial* helper must stay separate: reusing a financial helper
+   (cancelled excluded) for a display, or vice versa, makes the number shown disagree with the number
+   booked (e.g. cancelled-SO allocations vanishing from a panel, or a credit figure read from the
+   wrong source). When a value feeds both a report and a formula, confirm each reads the helper that
+   matches its intent.
+7. **Side-effects & transaction boundary** — an external side-effect (Slack/notify, email, an API
+   push) fired inside a business transaction is lost if that txn later raises or rolls back: `notify()`
+   only QUEUES, and a queued alert in a rolled-back txn is never sent — use a fresh committing cursor
+   for must-send side-effects, and never infer failure from a synchronous state. And watch flush
+   scope: `env.flush_all()` drains ALL envs on the cursor (not just the current model) — use scoped
+   `flush_recordset()` / `flush_model()` to validate before a side-effect. For any new notify/flush/
+   post-commit hook, trace what happens on the rollback and on a sibling model's pending writes.
 
 **Verification must include a least-privilege actor.** A run as superuser — including the prod-dump
 `stored == live` audit, which browses as superuser — is structurally blind to ACL bugs: `sudo`

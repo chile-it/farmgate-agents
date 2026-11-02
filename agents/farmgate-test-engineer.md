@@ -58,6 +58,12 @@ questions to the caller before writing the dependent assertion.
 Cover the edge shapes identified in the scope map and record the cold-read and lifecycle
 checks. Report missing fixture data or an unconfirmed oracle as blocked, not as a passing test.
 
+**Mutation check every test you write** (`references/farmgate.md` → Money/compute axioms): confirm the
+test goes RED when the code it guards is broken — delete the subtraction / invert the sign / drop the
+`.sudo()` and verify the assertion fails. A test that stays green against a broken implementation is
+false coverage (the same-record false-positive: asserting a value against the record that produced
+it). Per key test, state the broken code it would catch.
+
 ## Least-privilege actor for permission-sensitive hooks
 
 A test running as admin/superuser is blind to ACL bugs — `sudo` bypasses the checks, so an

@@ -3,6 +3,29 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.16.0]
+
+Round out the review axes from this codebase's actual bug history — each is a class QA has caught that
+the money/scope/ACL discipline didn't yet name. All grounded in `references/farmgate.md` so every agent
+inherits them; concrete checklist items added to the Code Reviewer and Test Engineer.
+
+- **Mutation check** (depth + Test Engineer + Reviewer): a test only counts if it goes RED when the
+  guarded line is broken — break the subtraction / invert the sign / drop the `.sudo()` and confirm it
+  fails. Kills the same-record false-positive class.
+- **Rounding & FX direction** (depth + Reviewer): rate direction (× vs ÷, which rate), `TRUNC` vs
+  `ROUND` runtime↔backfill mismatch, and round-then-sum vs sum-then-round drift that hides under an
+  audit tolerance. Demand an exact-cents multi-line FX fixture.
+- **Archived rows & display-vs-financial split** (scope sweep #6): `active=False` rows silently dropped
+  (or `active_test` pulling them back wrongly), and reusing a financial helper for display or vice versa
+  so the shown number disagrees with the booked one.
+- **Side-effects & transaction boundary** (scope sweep #7): a Slack/notify/email/API side-effect lost on
+  rollback (`notify()` only queues; use a fresh committing cursor), and `flush_all()` draining all envs
+  where a scoped flush was meant.
+- **Search-based stored-compute depends completeness** (scope sweep #4): a dependency on a *computed*
+  One2many is a silent no-op — require a real `@api.depends` path for every search-filtered leg.
+- **Read-then-write money-cap double-spend** (Reviewer): a check-then-allocate/approve with no row lock
+  can double-spend under concurrency; fix with a lock or DB constraint, not a recheck.
+
 ## [0.15.0]
 
 Add the **execution-privilege (Odoo ACL) axis** — the money/correctness discipline was blind to a

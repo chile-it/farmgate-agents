@@ -66,6 +66,26 @@ does not establish that the change is complete.
   ACL on the traversed model → `AccessError` at runtime (invisible to CI/tests/dump-audits that run
   as admin/superuser). Flag the sibling sudo-asymmetry explicitly (N hooks sudo, one doesn't) and
   demand a least-privilege (`with_user`) test. See `references/farmgate.md` → scope sweep #5.
+- **Archived-row or display/financial mismatch** (scope sweep #6): a money sum that silently drops
+  `active=False` rows (or an `active_test=False` that pulls them back wrongly), or a display reusing a
+  financial helper (or vice versa) so the shown number disagrees with the booked one. Confirm each
+  aggregate's archived-row intent and that display vs financial reads the matching helper.
+- **Read-then-write on a money cap without a row lock** — a check-then-allocate / check-then-approve
+  that reads a remaining-limit or source_lock and writes based on it, with no `SELECT … FOR UPDATE` /
+  serialization, can double-spend under concurrent writes. Flag for any allocation/credit/approval
+  cap mutation; the fix is a row lock or a DB constraint, not a recheck.
+- A test that only asserts the happy value — ask whether it would go **red if the asserted line were
+  broken** (mutation check). A test green against broken code is false coverage.
+- **Rounding / FX** (scope: Money axioms): a flipped rate direction (multiply vs divide), the wrong
+  rate (Bill vs weighted VPM vs VPM-for-FX-diff), a `TRUNC`/`ROUND` mismatch between runtime and SQL
+  backfill, or round-then-sum vs sum-then-round drift that hides under an audit tolerance. Demand an
+  exact-cents multi-line FX fixture.
+- **Search-based stored compute depending on a computed One2many** — a silent no-op: the stored value
+  never refreshes when that leg changes. Require a real `@api.depends` path for every search-filtered
+  leg of the formula (scope sweep #4).
+- **External side-effect inside a business txn** (Slack/notify/email/API push) that is lost on
+  rollback, or `env.flush_all()` where a scoped flush was meant (scope sweep #7). Must-send effects
+  need a fresh committing cursor; validate with scoped `flush_recordset`/`flush_model`.
 
 ## Nit checklist (💭 — nice to have)
 
