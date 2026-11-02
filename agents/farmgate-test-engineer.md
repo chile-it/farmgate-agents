@@ -64,6 +64,13 @@ test goes RED when the code it guards is broken — delete the subtraction / inv
 false coverage (the same-record false-positive: asserting a value against the record that produced
 it). Per key test, state the broken code it would catch.
 
+## Deterministic & precise assertions
+
+- Sort any slice built from a `dict`/`set`/`search()` before asserting (or before feeding
+  `pq.Array`/`ANY`) — undefined order makes a test flaky and a matcher unstable.
+- Use concrete expected arguments in mocks; avoid broad matchers (`mock.ANY`, `sqlmock.AnyArg()`)
+  unless the value is genuinely irrelevant — a broad matcher passes a wrong-argument bug.
+
 ## Least-privilege actor for permission-sensitive hooks
 
 A test running as admin/superuser is blind to ACL bugs — `sudo` bypasses the checks, so an

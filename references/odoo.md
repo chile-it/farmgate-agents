@@ -102,3 +102,76 @@ record.invalidate_recordset(['is_master'])     # re-read from DB
 When CI is flaky and you need a fast local check, a one-off `docker run` that bypasses
 the entrypoint with a manual `odoo.conf` (addons_path listing the addon SUBDIRS) against
 a restored pg dump isolates the module. "Pass" = no `N failures of N tests` line.
+
+## Correctness & safety axes (review/test checklist)
+
+Beyond the money axioms in `references/farmgate.md`, sweep these generic Odoo bug classes. Each has
+reached prod in a FarmGate ERP; none is caught by a happy-path unit test.
+
+**Numeric safety**
+- Float comparison: use `float_compare` / `float_is_zero` (or the currency's rounding), never `==`/`>`
+  on raw floats — `0.1 + 0.2 != 0.3` surfaces as a cap check that silently fails.
+- Sign / refunds: confirm negative amounts, refunds and reversals carry the right sign through the
+  formula; a `max(..., 0)` can mask a wrong-sign bug.
+- Division / None: guard `x / qty` when `qty` can be 0, and arithmetic on a field that can be `None`.
+
+**Time**
+- Timezone & date-boundary: Odoo stores UTC; business dates are GMT+7. A date derived from a datetime,
+  a "today" comparison, or a day-bucketed report can be off by one across midnight. Compute in the
+  user/company tz explicitly; never compare a naive datetime to an aware one. Test a value near the
+  00:00 GMT+7 boundary.
+
+**UI lifecycle (onchange / NewId)**
+- `@api.depends` display computes re-run on a `NewId` during onchange: `.sorted('id')` crashes and
+  `search([('id','in', self.ids)])` empty-drops (NewId has no DB row). Guard
+  `if isinstance(rec.id, NewId) and rec._origin: delegate to _origin` — patching `.sorted` alone is
+  symptom-chasing.
+- Onchange ↔ create/write divergence: logic that sets a value only in `@api.onchange` does NOT run for
+  API / import / server-action writes. Business invariants must live in create/write/constraint, not
+  only onchange, or UI-created and API-created records diverge.
+
+**Raw-SQL safety**
+- Parameterise every value: `cr.execute(sql, params)` with `%s`, never an f-string / `%`-format of a
+  value into the SQL — injection and quote-breaks, and the migration layer is almost all raw SQL.
+  Table/column *identifiers* can't be `%s`-bound; whitelist them, don't interpolate user input.
+
+**Schema & data evolution**
+- Adding `NOT NULL` / a required field to a column with existing NULL rows → upgrade aborts: backfill
+  in a pre-migration BEFORE the constraint is applied.
+- Adding a UNIQUE constraint with existing duplicates → upgrade aborts: dedupe first.
+- Removing / renaming a `selection` value that historical rows still hold → those rows break on
+  read/write: migrate the old values first.
+- Field type / precision change (e.g. int→NUMERIC, digits): confirm existing data converts and no
+  stored compute reads the old type.
+- SQL report-view drift: a view (`ar_ap_aging`, `revenue_report`, `outstanding_realtime`) that reads a
+  field whose semantics the diff changed must be updated too; check JOIN/NULL/GROUP BY.
+- A view referencing a field removed from the model, OR a group/xmlid it doesn't depend on, aborts at
+  module load (not caught by unit tests) — park the field, declare the dependency.
+
+**Create-time security**
+- A NEW model needs an `ir.model.access.csv` row per group (CRUD) and, if row-scoped, an `ir.rule` —
+  forgetting it means nobody (or everybody) can access it. Record-rule too permissive/restrictive for
+  a role combo leaks or blocks rows.
+- Never log PII, secrets, tokens, auth headers or raw request payloads — log non-sensitive identifiers
+  only.
+
+**Idempotency & concurrency**
+- External ingestion (webhook, bank advice, import) must dedupe on a stable key — a re-delivered
+  message must not double-book.
+- A cron / queued job must be safe to run twice (overlap, retry) — set/upsert, don't blind-increment.
+
+**Behaviour / state**
+- State-machine reachability: can this action run in a state it shouldn't (approve-after-approved,
+  cancel→reopen→cancel)? Guard at the mutation, not only at submit.
+- Orphaned records after cancel/unlink: child SO/PO/allocation rows left dangling when the parent is
+  cancelled.
+- Partial-update semantics: `None` / absent ≠ `0`. Don't coerce a not-provided value to a zero that
+  overwrites existing data.
+
+**Performance at prod scale**
+- No `search()` / `browse()` inside a per-record loop (N+1); batch it. A new stored compute must not
+  recompute the whole table on every unrelated write — scope its `@api.depends`.
+
+**i18n**
+- Don't shadow the `_()` gettext name (a local var named `_`, or `from x import _` collisions) — it
+  silently breaks translation and can raise.

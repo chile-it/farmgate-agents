@@ -46,10 +46,15 @@ does not establish that the change is complete.
 - Migration folder version ≤ origin/main version
 - `flush_all()` where a scoped `flush_recordset()` / `flush_model()` was meant
 - A view-referenced field removed from source with no park migration
+- A `NOT NULL`/required field or a `UNIQUE` constraint added to a column with existing NULLs/dupes
+  without a pre-migration backfill/dedupe — aborts the prod upgrade
+- A removed/renamed `selection` value that historical rows still hold, with no data migration
+- A value interpolated into raw SQL via f-string/`%` instead of a `%s` parameter (injection)
+- A view referencing a field/group/xmlid not declared or already removed — aborts at module load
 - A test that depends on CI-dump operational rows instead of seeding its own
 - A `@skip` added to silence a failing test
 - Vietnamese in comments, docstrings, or test assertions
-- `log.Printf` / bare `print` instead of the structured logger
+- `log.Printf` / bare `print` instead of the structured logger, or logging PII/secrets/tokens/payloads
 
 ## Suggestion checklist (🟡 — should fix)
 
@@ -86,6 +91,10 @@ does not establish that the change is complete.
 - **External side-effect inside a business txn** (Slack/notify/email/API push) that is lost on
   rollback, or `env.flush_all()` where a scoped flush was meant (scope sweep #7). Must-send effects
   need a fresh committing cursor; validate with scoped `flush_recordset`/`flush_model`.
+- Sweep `references/odoo.md` → Correctness & safety axes for the rest: float-compare vs `==`,
+  timezone/date-boundary, onchange/NewId guard, onchange↔create/write divergence, enum-removal,
+  field-type change, SQL-view drift, new-model access/record-rule, idempotent ingestion, cron re-run,
+  orphaned records on cancel, partial-update (nil≠0), N+1/whole-table recompute, `_()` shadowing.
 
 ## Nit checklist (💭 — nice to have)
 

@@ -3,6 +3,28 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.17.0]
+
+Exhaustive pass — encode every remaining generic-Odoo bug class as a review/test axis so the discipline
+is complete, not just the money/scope/ACL families. Bulk lands in `references/odoo.md` → "Correctness &
+safety axes" (every agent reads it); high-severity upgrade-aborts promoted to Reviewer blockers.
+
+- **Numeric safety:** float-compare (`float_compare`/`float_is_zero`, never `==`), sign/refund direction,
+  division-by-zero / None arithmetic.
+- **Time:** timezone & date-boundary (UTC store vs GMT+7 business date; test near 00:00 boundary).
+- **UI lifecycle:** onchange/NewId compute guard (`.sorted('id')` crash, `search(self.ids)` empty-drop);
+  onchange↔create/write divergence (invariants must live in create/write, not only onchange).
+- **Raw-SQL safety:** parameterise values (`%s`), never f-string interpolation (injection).
+- **Schema & data evolution:** NOT NULL/UNIQUE added over existing NULL/dupes (upgrade abort →
+  backfill/dedupe first), selection/enum removal, field-type/precision change, SQL report-view drift,
+  view referencing removed field/undeclared group (load abort) — the first four promoted to blockers.
+- **Create-time security:** new-model `ir.model.access` + record rule; no PII/secrets in logs.
+- **Idempotency & concurrency:** external-ingestion dedup key, cron/queued-job re-run safety.
+- **Behaviour/state:** state-machine reachability, orphaned records on cancel, partial-update (nil≠0).
+- **Performance:** no N+1 search/browse in loops; a stored compute must not recompute the whole table.
+- **i18n:** `_()` gettext shadowing.
+- **Test quality:** deterministic ordering (sort before assert), no broad mock matchers.
+
 ## [0.16.0]
 
 Round out the review axes from this codebase's actual bug history — each is a class QA has caught that
