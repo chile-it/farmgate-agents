@@ -3,6 +3,25 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.18.0]
+
+Add a **proactive, invariant-based review layer** — a qualitatively different tier from the reactive
+bug-class checklists (which enumerate failure modes someone already hit). Instead: assert the properties
+the system must ALWAYS satisfy and fuzz for states that break them, so a bug is caught before it ships,
+not after QA reproduces it.
+
+- **references/farmgate.md** → "Proactive / invariant-based review": conservation invariants (money
+  neither created nor lost — `disbursed = exposure + allocated + refunded`; offset legs net to zero), a
+  single invariant catching the double-count AND commission bug at once; forward⟷reverse round-trip
+  (do-then-undo restores state exactly); order-independence/commutativity; snapshot-staleness
+  correctness; data-assumption violations (exactly-one/always-exists tested on the real-data shape);
+  extremes & saturation; report⟷source reconciliation; cross-system reconciliation (tc-services/bank).
+  Plus the technique to find unknown violations: **property-based / adversarial generation** instead of
+  hand-picked cases.
+- **Code Reviewer** gains a proactive invariant pass (assert what must always hold; prefer an invariant
+  over a pile of per-case checks) ahead of the scope sweep.
+- **Test Engineer** gains invariant / round-trip / order-independence / property-based test guidance.
+
 ## [0.17.0]
 
 Exhaustive pass — encode every remaining generic-Odoo bug class as a review/test axis so the discipline

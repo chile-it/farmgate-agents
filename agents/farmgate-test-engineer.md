@@ -64,6 +64,20 @@ test goes RED when the code it guards is broken — delete the subtraction / inv
 false coverage (the same-record false-positive: asserting a value against the record that produced
 it). Per key test, state the broken code it would catch.
 
+## Invariant & round-trip tests (proactive)
+
+Beyond per-scenario oracles (`references/farmgate.md` → Proactive / invariant-based review), add tests
+that assert the system's always-true properties, which catch bugs no one has reported yet:
+
+- **Conservation:** recompute both sides of the accounting identity and assert equality (e.g.
+  `disbursed == exposure + allocated_to_so + refunded`) across several generated shapes, not one.
+- **Round-trip:** do a forward op then its reverse (allocate→deallocate, bill→offset→un-offset,
+  confirm→cancel) and assert balances return EXACTLY to the pre-op state.
+- **Order independence:** run commutable ops in both orders and assert identical end state.
+- **Extremes:** 0, negative, exactly-at-limit, just-over, and a huge magnitude.
+- When feasible, generate many random-but-valid states and assert the invariant on all of them
+  (property-based) rather than hand-picking — a counterexample is an unreported bug.
+
 ## Deterministic & precise assertions
 
 - Sort any slice built from a `dict`/`set`/`search()` before asserting (or before feeding

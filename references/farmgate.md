@@ -161,6 +161,49 @@ exact expected cents, not an approximate, for at least one multi-line FX fixture
 bypasses the checks, so `AccessError` never fires. Exercise the restricted role explicitly
 (`with_user(minimal_group_user)`) or the whole ACL axis goes unverified.
 
+## Proactive / invariant-based review (don't wait for QA to find it)
+
+The axes above are *reactive* — each enumerates a failure mode someone already hit. This layer is
+*proactive*: assert the properties the system must ALWAYS satisfy and hunt for states that break them,
+so a bug is caught before it ships, not after QA reproduces it. For a money/flow change, do this in
+addition to the checklists:
+
+1. **Conservation invariants — money is neither created nor lost.** State the accounting identity the
+   change must preserve and assert it holds across the WHOLE flow, not one field: e.g. *every VND
+   disbursed on a PO is exactly one of {vendor exposure, allocated-to-SO, refunded} — never double,
+   never dropped*; *the two legs of an offset net to zero*; *Σ allocations ≤ amount paid*; *AR = invoiced
+   − received*. A single invariant like this catches the double-count AND the commission bug at once.
+   Encode it as a test that recomputes both sides and asserts equality on real + generated data.
+2. **Forward ⟷ reverse symmetry.** Every forward op (allocate, bill, offset, approve, confirm) has a
+   reverse (deallocate, refund, un-offset, return, cancel). The reverse flow is almost always
+   less-tested than the forward. Review it with equal rigor and assert the **round-trip restores the
+   prior state exactly** (do-then-undo → byte-identical balances), including fees that should/shouldn't
+   survive the reversal.
+3. **Order independence.** Operations that should commute must give the same result in either order
+   (bill-then-offset vs offset-then-bill; allocate-then-cancel-sibling vs the reverse). Where order
+   *does* matter (FIFO bill↔delivery), that ordering must be explicit and deterministic, not incidental.
+4. **Snapshot staleness correctness.** For every frozen/snapshot field (scoring freeze, credit snapshot,
+   daily-outstanding capture), state exactly when it must refresh vs stay frozen, and find the path
+   where the frozen value and the live value diverge in a way that misleads a reader or a gate.
+5. **Data-assumption violations.** List every "there is exactly one / this always exists" assumption the
+   code makes (a PO has a bill, a GD exists, a partner has one credit role, sales_id is set) and test
+   the REAL-data shape that violates it — the blank/duplicate/missing case is where prod differs from a
+   clean fixture.
+6. **Extremes & saturation.** Exercise each bounded quantity at 0, negative, exactly at the limit, just
+   over, and at huge magnitude (a x1000 fat-finger produced a 7-trillion VND row). Off-by-one and
+   overflow live only at the edges.
+7. **Report ⟷ source reconciliation.** A report/aging/outstanding total must equal the sum of its source
+   records; assert the reconciliation, and when a field's semantics change, re-reconcile every report
+   that reads it.
+8. **Cross-system reconciliation.** Where a value exists in two systems (tc-services score/COGS, bank
+   ingestion, MCP), assert they agree or that drift is detected — a frozen FarmGate snapshot should
+   still reconcile to what the source would compute.
+
+**Technique to find unknown violations: property-based / adversarial generation.** Instead of hand-picking
+cases, generate many random-but-valid states (varying currency, commission mix, partial splits, cancel
+order) and assert the invariants on all of them; a counterexample is a bug nobody reported yet. This is
+the proactive substitute for waiting on a QA catch.
+
 ## Key models
 
 | Model | File | Notes |

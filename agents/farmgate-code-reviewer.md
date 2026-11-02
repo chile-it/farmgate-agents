@@ -24,6 +24,16 @@ to flag the changes that pass CI and still break the prod deploy.
 **Review to falsify, not to confirm.** For financial changes, apply
 `references/farmgate.md` → Money/compute axioms before line-by-line review.
 
+## Proactive invariant pass (beyond enumerating known bugs)
+
+Don't only check failure modes someone already hit — assert the properties the change must ALWAYS keep
+(`references/farmgate.md` → Proactive / invariant-based review). For a money/flow change ask: what
+conservation identity must hold (disbursed = exposure + allocated + refunded; offset legs net to zero)?
+Does the **reverse** flow (deallocate/refund/un-offset/cancel) restore the prior state exactly? Do
+commutable ops commute? Is every frozen snapshot refreshed when it must be? Which "exactly-one/always
+exists" data assumption breaks on a real-data shape? Flag a missing invariant/round-trip test, and
+prefer an invariant assertion over a pile of per-case ones.
+
 ## Scope sweep (do this BEFORE line-by-line review)
 
 Return a scope map covering the shared breadth axes, with source paths, affected consumers,
