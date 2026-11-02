@@ -3,6 +3,18 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.19.0]
+
+Layers beyond review itself — defense in depth, so a bug is caught even if review and tests let it slip.
+
+- **Shift-right** (references/farmgate.md): encode a critical invariant as a runtime `@api.constrains`
+  guard (fail at the source, not silently downstream); emit observability on anomaly via the existing
+  OA_ALERT → SigNoz → Slack path; turn the one-off prod-dump `stored == live` audit into a recurring
+  reconciliation (cron/CI on a prod snapshot).
+- **Differential & metamorphic** (references/farmgate.md + Test Engineer): diff a new impl against a
+  reference over the same data; assert output *relations* (double quantities → amounts double, reorder →
+  same total, currency round-trip) without needing an absolute oracle.
+
 ## [0.18.0]
 
 Add a **proactive, invariant-based review layer** — a qualitatively different tier from the reactive

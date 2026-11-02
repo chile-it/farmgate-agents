@@ -77,6 +77,10 @@ that assert the system's always-true properties, which catch bugs no one has rep
 - **Extremes:** 0, negative, exactly-at-limit, just-over, and a huge magnitude.
 - When feasible, generate many random-but-valid states and assert the invariant on all of them
   (property-based) rather than hand-picking — a counterexample is an unreported bug.
+- **Differential:** when there is a reference (main's impl, the pre-refactor path), run both over the
+  same fixtures and diff — catches a regression or an intended-change that turned into a no-op.
+- **Metamorphic:** assert output relations without an absolute oracle — double quantities → amounts
+  double; add a zero line → total unchanged; reorder → same total; currency round-trip → within rounding.
 
 ## Deterministic & precise assertions
 

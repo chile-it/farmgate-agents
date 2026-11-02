@@ -204,6 +204,34 @@ cases, generate many random-but-valid states (varying currency, commission mix, 
 order) and assert the invariants on all of them; a counterexample is a bug nobody reported yet. This is
 the proactive substitute for waiting on a QA catch.
 
+## Defense in depth — shift-right (assume review still missed it)
+
+Review + tests are one layer; a disciplined change adds layers that catch the bug even if review lets it
+through. For a critical invariant or money field:
+
+- **Runtime guard.** Encode the invariant as an Odoo `@api.constrains` / an on-write assertion so a
+  violation raises AT THE SOURCE instead of silently producing a wrong number downstream. A conservation
+  identity (`disbursed == exposure + allocated + refunded`) that is cheap to check belongs as a guard,
+  not only a test. Fail-closed where a wrong number is worse than a blocked write.
+- **Observability.** Emit a metric/log when a value is anomalous or an invariant is near-violated, routed
+  to the existing SigNoz alert path (the OA_ALERT → SigNoz → Slack pattern). Prod should tell you a figure
+  drifted before a user or QA does. Log non-sensitive identifiers only.
+- **Recurring reconciliation.** Turn the one-off prod-dump `stored == live` audit into a scheduled guard
+  (cron / CI on a prod snapshot) so stored aggregates that can drift are re-checked continuously, not
+  once at merge.
+
+## Differential & metamorphic checks
+
+Two techniques that catch logic bugs without a perfect hand-derived oracle:
+
+- **Differential.** Run the old implementation and the new one over the SAME data and diff the outputs;
+  an unexpected diff is a regression, an unchanged value where a change was intended is a no-op bug. This
+  generalises the prod-dump audit — keep a reference implementation (or main's) to diff against.
+- **Metamorphic.** Assert relations between outputs instead of absolute values: double every quantity →
+  every derived amount doubles; add a zero-value line → totals unchanged; reorder lines → same total;
+  convert to a currency and back → within rounding. These hold without knowing the exact number, so they
+  catch sign/scale/order bugs an oracle test would miss.
+
 ## Key models
 
 | Model | File | Notes |
