@@ -3,6 +3,17 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.22.0]
+
+Make the discipline **self-verifying** — the capstone. The new review axes were prose; now the
+correctness eval harness plants a footgun for each and checks the agent actually flags it, so a future
+edit that weakens an axis shows up as a dropped eval score (not as a prod bug).
+
+- 8 new `evals/correctness_cases.jsonl` cases: ACL sudo-asymmetry, NOT-NULL-over-existing-nulls,
+  raw-SQL f-string injection, NewId/onchange compute crash, conservation-invariant demand,
+  archived-row drop in a financial sum, self-referential (mutation) test rejection, and approval-gate
+  bypass. Each asserts the agent's answer names the fix, not just the symptom.
+
 ## [0.21.0]
 
 Ship-time defense — plan for being wrong in prod, not just for being right at merge.
