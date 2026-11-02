@@ -3,6 +3,31 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.23.0]
+
+Definition of done = prod shows the right number, and the fix covers the value's whole flow —
+not the one screen the ticket named. Reflects a session where a code-only fix passed CI and a
+dump run yet left the reported record wrong, while the complete fix (already merged) also
+backfilled the stored rows and swept the SQL report views.
+
+- **`references/odoo.md` → Backfilling a stored compute after a logic change**: Odoo does not
+  recompute a stored column when only its compute body (or a constant it reads) changes, so existing
+  rows keep the old value — CI (re-migrated dump) stays green, prod stays stale. The fix is incomplete
+  without a scoped backfill in the same PR: scope to only the rows the old/new rule disagree on, prefer
+  raw SQL, and only when a multi-currency/cross-model value can't be rebuilt in SQL take the sanctioned
+  **scoped ORM exception** (queued recompute + flush via `_write`, end-migration, backup + rollback SQL,
+  re-run safe). "No backfill" in a ticket is intent, not licence for a half-fix.
+- **`references/odoo.md` → Before building a fix**: `git log -1 origin/main -- <file>` first; a lagging
+  worktree base means a recently merged PR (sometimes QA fixing their own report) may already resolve it.
+- **Code Reviewer**: new blocker for a changed stored-compute body/constant with no backfill; new
+  suggestion for a status/enum membership change applied to only some read sites (Python constants +
+  hardcoded lists + SQL fragments / `_auto=False` views) — trace the value's whole flow, the named screen
+  is where it was noticed, not the fix boundary.
+- **Migration Engineer**: a changed stored-compute body/constant is itself a backfill trigger; pairs the
+  code change with the scoped backfill + ORM-exception rules.
+- New `evals/correctness_cases.jsonl` case: a stored-compute constant change with no backfill migration —
+  asserts the agent flags the stale-prod-rows gap, not just the (correct) changed line.
+
 ## [0.22.0]
 
 Make the discipline **self-verifying** — the capstone. The new review axes were prose; now the

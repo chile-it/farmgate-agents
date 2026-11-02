@@ -3,6 +3,19 @@
 Generic Odoo 16 patterns the FarmGate agents rely on. Not FarmGate-specific —
 good practice for any Odoo 16 addon. Pairs with `farmgate.md` for project specifics.
 
+## Before building a fix
+
+Check whether `origin/main` already changed the file you are about to touch:
+
+```bash
+git fetch -q origin main && git log -1 origin/main -- <path/to/file.py>
+```
+
+A worktree or feature-branch base can lag `origin/main` by hours; a recently merged PR —
+sometimes QA fixing their own reported ticket — may already resolve it. Scan recent subjects for
+the ticket's keywords before investing in analysis or code. Rebuilding an already-merged fix is
+the most expensive way to find this out.
+
 ## Migrations
 
 ### Version discipline
@@ -66,6 +79,34 @@ upgrade. Use a targeted pre/data/post sequence with the Migration Engineer:
 
 Do not replace XML by casting `arch_db::text` back to `xml`: translated view architecture
 must preserve its storage type and language mappings. Inspect the schema before any SQL edit.
+
+### Backfilling a stored compute after a logic change
+
+Changing the *body* of a stored computed field — or a constant/helper it reads — does NOT
+recompute existing rows. Odoo recomputes a stored column only when a tracked `@api.depends`
+leg changes, never when the compute logic changes. So after the code lands, every row written
+under the old rule keeps its old value until something unrelated happens to touch it. CI hides
+this (its dump is re-migrated from scratch); prod keeps showing the stale number.
+
+**A stored-field fix is not done until existing rows are refreshed** — ship a backfill migration
+in the SAME PR:
+
+- Scope it precisely: only the rows where the old and new rule disagree (e.g. rows linked to a
+  record in the now-excluded state), found by a raw-SQL `SELECT` of their ids. Leave every other
+  row untouched.
+- Prefer raw SQL. When the value genuinely cannot be rebuilt in SQL (multi-currency / cross-model
+  formulas that would diverge from the ORM), the Migration Engineer may take a **scoped ORM
+  exception**: queue a recompute + flush on the scoped recordset via `_write` (never a business
+  `write()`), as an **end-migration** so every module's overrides are loaded. This is the one
+  sanctioned break of the no-ORM rule; it must cite precedent, stay scoped, and never be a
+  full-table recompute.
+- Write the pre-change values to a backup table first and document the exact rollback SQL.
+- Make it re-run safe: scope and values recomputed from current data, the backup kept from the
+  first run.
+
+A ticket that says "no backfill" is describing intent, not licensing a half-fix: if the screen
+reads a stored column, the backfill IS the fix for existing data — raise it rather than shipping
+code that leaves the reported record wrong.
 
 ## Flush scope
 

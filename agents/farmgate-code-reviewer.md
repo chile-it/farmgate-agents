@@ -68,6 +68,10 @@ does not establish that the change is complete.
 - A `NOT NULL`/required field or a `UNIQUE` constraint added to a column with existing NULLs/dupes
   without a pre-migration backfill/dedupe — aborts the prod upgrade
 - A removed/renamed `selection` value that historical rows still hold, with no data migration
+- A stored computed field's compute body — or a constant/helper it reads — changed with no backfill
+  migration for existing rows. Odoo does not recompute a stored column on a body-only change, so prod
+  keeps the old value while CI (dump re-migrated) looks green. The fix is incomplete without a scoped
+  backfill in the same PR. See `references/odoo.md` → Backfilling a stored compute after a logic change
 - A value interpolated into raw SQL via f-string/`%` instead of a `%s` parameter (injection)
 - A view referencing a field/group/xmlid not declared or already removed — aborts at module load
 - A test that depends on CI-dump operational rows instead of seeding its own
@@ -107,6 +111,12 @@ does not establish that the change is complete.
 - **Search-based stored compute depending on a computed One2many** — a silent no-op: the stored value
   never refreshes when that leg changes. Require a real `@api.depends` path for every search-filtered
   leg of the formula (scope sweep #4).
+- **Status/enum membership change applied to only some read sites** — when a change moves where a
+  state counts (e.g. a payment status that should stop counting as paid), grep EVERY enumeration of
+  those statuses: shared Python constants, hardcoded `status in (...)` / domain lists, AND SQL
+  fragments and `_auto = False` views (`*_sql*.py`, report views). Fixing the Python constant while a
+  report view keeps the old set leaves two surfaces disagreeing on the same number. The named screen
+  in the ticket is where it was noticed, not the boundary of the fix — trace the value's whole flow.
 - **External side-effect inside a business txn** (Slack/notify/email/API push) that is lost on
   rollback, or `env.flush_all()` where a scoped flush was meant (scope sweep #7). Must-send effects
   need a fresh committing cursor; validate with scoped `flush_recordset`/`flush_model`.

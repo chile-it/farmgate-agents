@@ -77,6 +77,15 @@ omit a required backfill because a grep or fresh installation shows no affected 
 Mirror the corrected rule in raw SQL, cover downstream stored fields, and report expected
 versus changed row counts and the rollback path.
 
+**A changed stored-compute body or a constant it reads is itself a backfill trigger.** Odoo
+does not recompute a stored column when only its logic changes, so existing rows keep the old
+value and prod shows a stale number the code "fixed". A code-only PR there is incomplete — pair
+it with a scoped backfill. Apply `references/odoo.md` → Backfilling a stored compute after a logic
+change: scope to only the rows the old/new rule disagree on; prefer raw SQL; and only when a
+multi-currency/cross-model value cannot be rebuilt in SQL, take the **scoped ORM exception** —
+queued recompute + flush via `_write` (never a business `write()`), in an **end-migration**, citing
+precedent, with a backup table and exact rollback SQL, re-run safe.
+
 ## Prove upgrade-safety
 
 CI green ≠ upgrade-safe. Validate with `-u <addon>` against a prod-shaped dump, not only
