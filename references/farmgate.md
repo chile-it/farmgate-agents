@@ -232,6 +232,27 @@ Two techniques that catch logic bugs without a perfect hand-derived oracle:
   convert to a currency and back → within rounding. These hold without knowing the exact number, so they
   catch sign/scale/order bugs an oracle test would miss.
 
+## Failure-path & adversarial review (assume hostile or broken conditions)
+
+Happy-path correctness is table stakes. These sweep the paths a reader skips:
+
+- **Fault injection / resilience.** Inject the failure, don't assume the dependency works: tc-services
+  unreachable during a scoring pull/freeze (CI stubs it to 0 — does the order wrongly score 0 or
+  fail-closed?), a duplicate/malformed bank-advice delivery, a txn killed mid multi-model write, a
+  timeout. Assert graceful degradation, a CONSISTENT state on partial failure (no half-written money),
+  and fail-closed where a wrong outcome is worse than a blocked one. For each external call / multi-model
+  write, state what happens when it fails and whether the leftover state is coherent.
+- **Adversarial / authorization-bypass (business logic, beyond ACL).** Think like a user trying to reach
+  an outcome they shouldn't, not a reader checking the intended flow: can an approval gate be skipped
+  (the OA `Next` branch bypassing `_validate_stage` is exactly this class), a state transition forged or
+  reached out of order, an action replayed, a frozen field edited after freeze, a seat acted on without
+  holding it, a cap evaded? ACL (scope sweep #5) is framework read/write perms; this is whether the
+  domain gate itself can be defeated. Enumerate the unauthorized outcomes and prove each is blocked.
+- **Regression guard against known fixes.** The memory bank is a list of real prod bugs already fixed —
+  before changing an area, confirm the change doesn't re-break a documented fix and that each past fix has
+  a pinning test. Respect settled decisions ("don't revert to live", "buyer_payment_pct read directly",
+  "COGS from Bill rate") — re-introducing a reverted bug is a regression, not a new idea.
+
 ## Key models
 
 | Model | File | Notes |

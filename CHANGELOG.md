@@ -3,6 +3,21 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.20.0]
+
+The paths a reader skips — failure and abuse.
+
+- **Fault injection / resilience** (references + Reviewer): inject the dependency failure (tc-services
+  unreachable during freeze, duplicate/malformed bank advice, txn killed mid multi-model write, timeout)
+  and assert graceful degradation, a consistent leftover state, and fail-closed where a wrong outcome is
+  worse than a blocked one.
+- **Adversarial / authorization-bypass** (business logic, beyond ACL): can the domain gate itself be
+  defeated — skipped stage (OA `Next` bypassing `_validate_stage`), forged/out-of-order transition,
+  replay, editing a frozen field, acting on an unheld seat, cap evasion? Enumerate unauthorized outcomes,
+  prove each is blocked.
+- **Regression guard against known fixes:** the memory bank is a list of real prod bugs already fixed —
+  don't re-break a documented fix or revert a settled decision; each past fix should have a pinning test.
+
 ## [0.19.0]
 
 Layers beyond review itself — defense in depth, so a bug is caught even if review and tests let it slip.

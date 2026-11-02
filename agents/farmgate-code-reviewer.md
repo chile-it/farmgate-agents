@@ -34,6 +34,15 @@ commutable ops commute? Is every frozen snapshot refreshed when it must be? Whic
 exists" data assumption breaks on a real-data shape? Flag a missing invariant/round-trip test, and
 prefer an invariant assertion over a pile of per-case ones.
 
+## Failure-path & adversarial pass
+
+Review the paths a reader skips (`references/farmgate.md` → Failure-path & adversarial review): what
+happens when an external call fails or a txn is killed mid multi-model write — is the leftover state
+consistent and does it fail-closed? Can the domain gate be defeated (skipped stage, forged/out-of-order
+transition, replay, editing a frozen field, acting on an unheld seat, cap evasion)? Does the change
+re-break a fix recorded in the memory bank, or revert a settled decision? Demand a fault-injection and an
+authorization-bypass test for anything on a money or approval path.
+
 ## Scope sweep (do this BEFORE line-by-line review)
 
 Return a scope map covering the shared breadth axes, with source paths, affected consumers,
