@@ -108,6 +108,22 @@ backfill to coerce unrelated pre-existing NULLs→0.
    a backfill migration + every create/write/cancel/reopen/unlink/re-allocate trigger. Severity
    can't be read off code — a path can look dead by grep yet be live via a UI-edited One2many;
    count real rows on a dump before calling anything latent.
+5. **Execution privilege (Odoo ACL, not business-RBAC)** — for code reachable from a *user-triggered*
+   write (`create`/`write`/`unlink`/`compute`/`onchange`/`constraint`), find the minimum Odoo group
+   that can trigger it, then check every **cross-model read** it does (allocations, payments, partner,
+   purchase…). Odoo enforces `ir.model.access` + `ir.rule` as the *acting* user, so a relation
+   traversal into a model that user can't read raises `AccessError`. Such internal recompute reads
+   must `.sudo()` unless that minimum group is guaranteed read access. This is a **sibling-consistency**
+   catch on the *privilege* dimension, distinct from #1's *rule* dimension: if five lifecycle hooks
+   `sudo()` and one doesn't, the odd one is the bug (e.g. a `company_export` write hook traversing
+   allocations without sudo while cancel/reopen already sudo). It is Odoo framework ACL
+   (`ir.model.access.csv` on `res.groups`), not the `farmdigital_rbac` seat/role layer — though
+   FarmGate RBAC assigns the very groups whose ACL decides this.
+
+**Verification must include a least-privilege actor.** A run as superuser — including the prod-dump
+`stored == live` audit, which browses as superuser — is structurally blind to ACL bugs: `sudo`
+bypasses the checks, so `AccessError` never fires. Exercise the restricted role explicitly
+(`with_user(minimal_group_user)`) or the whole ACL axis goes unverified.
 
 ## Key models
 

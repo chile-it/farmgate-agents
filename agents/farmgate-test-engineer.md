@@ -58,6 +58,16 @@ questions to the caller before writing the dependent assertion.
 Cover the edge shapes identified in the scope map and record the cold-read and lifecycle
 checks. Report missing fixture data or an unconfirmed oracle as blocked, not as a passing test.
 
+## Least-privilege actor for permission-sensitive hooks
+
+A test running as admin/superuser is blind to ACL bugs — `sudo` bypasses the checks, so an
+`AccessError` never fires (the same blind spot a prod-dump audit has, browsing as superuser). When
+a `write`/`create`/`unlink`/`compute`/`onchange`/`constraint` hook reads a cross-model relation
+(see `references/farmgate.md` → scope sweep #5), add a test that runs as a user holding only the
+**minimum group** that can trigger it — seed the restricted user + group in `setUp`, drive the write
+via `with_user(...)`, and assert no `AccessError` (the test must fail without the hook's `.sudo()`
+and pass with it). Don't rely on the default admin test user, which has every read right.
+
 ## OA "Next" bypasses _validate_stage
 
 The OA-gate branch of `action_next_stage` skips `_validate_stage`, so a required-field

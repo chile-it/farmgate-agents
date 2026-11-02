@@ -3,6 +3,25 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.15.0]
+
+Add the **execution-privilege (Odoo ACL) axis** — the money/correctness discipline was blind to a
+whole bug class: a user-triggered hook reading a cross-model relation without `.sudo()` raises
+`AccessError` for a least-privilege role, and every verification gate ran as admin/superuser (incl.
+the prod-dump audit, which browses as superuser), so the check never fired. QA caught exactly this.
+
+- **references/farmgate.md** gains scope-sweep dimension #5 (execution privilege): for any
+  user-triggered `write`/`create`/`unlink`/`compute`/`onchange`/`constraint`, find the minimum Odoo
+  group that triggers it and ensure cross-model reads `.sudo()` unless that group has read ACL — a
+  sibling-consistency catch on the *privilege* dimension (N hooks sudo, one doesn't). Clarifies this
+  is Odoo framework ACL (`ir.model.access`/`ir.rule` on `res.groups`), not the `farmdigital_rbac`
+  seat/role layer. Plus: **verification must run a least-privilege actor** — superuser runs are
+  structurally blind to ACL.
+- **Code Reviewer** checklist flags the no-sudo cross-model read in a user hook + the sibling
+  sudo-asymmetry, and demands a `with_user` test.
+- **Test Engineer** gains the least-privilege-actor rule: seed the minimal group, drive the write via
+  `with_user`, assert no `AccessError` (must fail without the hook's sudo, pass with it).
+
 ## [0.14.0]
 
 Two lessons from a real prod-dump acceptance audit where a literal "FAIL" was actually a pass

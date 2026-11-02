@@ -61,6 +61,11 @@ does not establish that the change is complete.
 - Missing money/compute evidence required by `references/farmgate.md` → Money/compute axioms.
   Return the concrete scenario and user question if the oracle is unavailable. Keep the merge
   recommendation blocked pending that evidence.
+- A user-triggered hook (`write`/`create`/`unlink`/`compute`/`onchange`/`constraint`) doing a
+  **cross-model read without `.sudo()`** — the minimum Odoo group that can trigger it may lack read
+  ACL on the traversed model → `AccessError` at runtime (invisible to CI/tests/dump-audits that run
+  as admin/superuser). Flag the sibling sudo-asymmetry explicitly (N hooks sudo, one doesn't) and
+  demand a least-privilege (`with_user`) test. See `references/farmgate.md` → scope sweep #5.
 
 ## Nit checklist (💭 — nice to have)
 
