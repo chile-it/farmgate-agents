@@ -202,6 +202,21 @@ Apply the breadth sweep in `references/farmgate.md` → Money/compute axioms. Re
 Use **unknown** when a dump count is unavailable; do not label an unmeasured path latent.
 Carry uncovered paths and unanswered oracle questions into the review recommendation.
 
+## Step 3e — Blast radius & rollback readiness (money / schema / approval PRs)
+
+Assume it could be wrong in prod and plan for that BEFORE merge:
+
+- **Blast radius** — if this ships wrong, how many records/users/POs are affected, and how fast would
+  you notice? Name the metric or report that would reveal it. If nothing would, add the observability
+  (OA_ALERT → SigNoz) in this PR.
+- **Rollback** — can it be reverted without data loss? A data migration needs a rollback snapshot (the
+  `_bfill_*` pattern) and the documented reverse SQL. A code change should revert cleanly; a stored-field
+  change may need a re-backfill to undo. State the rollback path in the PR Risk section.
+- **Gradual rollout** — for risky new behaviour, ship behind a flag / default-off so it can be enabled
+  per-scope and disabled fast, rather than a big-bang switch.
+- **Post-deploy watch** — after deploy, confirm the invariant/metric is healthy on the live service
+  (use the deploy-watch flow); "merged" is not "verified in prod".
+
 ## Step 4 — Open the PR
 
 **Base `main`. English body. Optimize for the reviewer — Why > What. Never restate the diff.**

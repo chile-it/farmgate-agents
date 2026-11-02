@@ -3,6 +3,16 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.21.0]
+
+Ship-time defense — plan for being wrong in prod, not just for being right at merge.
+
+- **ship skill Step 3e — Blast radius & rollback readiness** (money/schema/approval PRs): how many
+  records/users are hit and how fast you'd notice (add OA_ALERT→SigNoz observability if nothing would);
+  a documented rollback path (data migration needs the `_bfill_*` snapshot + reverse SQL); gradual
+  rollout behind a default-off flag for risky behaviour; post-deploy watch that the invariant/metric is
+  healthy on the live service ("merged" ≠ "verified in prod").
+
 ## [0.20.0]
 
 The paths a reader skips — failure and abuse.
