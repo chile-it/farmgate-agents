@@ -87,6 +87,15 @@ a confirmed test expectation or recommend approval on its basis. Verify by
 `-u` upgrade (`.N`→`.N+1`, not fresh `-i`), reading the field cold after upgrade and across
 cancel/reopen — not just the happy path a dump audit already passes.
 
+When the oracle is a prod-dump `stored == live` audit, the **"live" expression must mirror the
+stored field's documented semantics**, or you manufacture false mismatches and misread a PASS as
+FAIL. Read the field's definition for override / snapshot / pre-override intent and match it: e.g.
+a column stored as the *pre-override* formula must be audited against that formula, NOT a helper
+that zeroes it on override. Classify override / snapshot / NULL rows explicitly; a `NULL` stored
+value on a **pre-existing** field (already on `origin/main`) whose consumers guard it
+(`NULL > threshold` is false in SQL, same as `0`) is not a regression — don't expand a focused PR's
+backfill to coerce unrelated pre-existing NULLs→0.
+
 **Breadth — scope sweep before judging one function.** A diff touches more than its lines:
 1. **Sibling paths** — grep every method implementing the same rule. A rule fixed in the cash
    path but not the offset / bill-split path diverges (e.g. commission excluded by sized *share*

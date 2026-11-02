@@ -21,6 +21,11 @@ git show origin/main:<addon>/__manifest__.py | grep '"version"'
 - New folder name = current version + `0.0.1`, strictly greater.
 - Bump `__manifest__.py` to that same version in the same PR.
 - Never name the folder after the current-main version — Odoo skips it silently.
+- **Re-check against CURRENT `origin/main` after every rebase, not just at creation.** A branch
+  cut off a stale base can pick a version main has since *already shipped* (an `==` collision, not
+  `≤`). On a prod already at that version Odoo sees installed==code and silently skips the whole
+  folder — the migration never runs on prod though CI (fresh install / dump) runs it once. After
+  any rebase, re-run the `git show origin/main` check and renumber folder + manifest if main moved.
 
 ## Non-negotiable rules
 
@@ -75,7 +80,10 @@ versus changed row counts and the rollback path.
 ## Prove upgrade-safety
 
 CI green ≠ upgrade-safe. Validate with `-u <addon>` against a prod-shaped dump, not only
-the test suite. Report that you did this.
+the test suite. Report that you did this. To catch the version-collision skip, the dump must
+be at (or be forced to) the version *just below* your folder — if the dump is already at your
+version the upgrade no-ops and proves nothing; confirm from the log that your folder actually
+ran (grep the migration version / the backfill's snapshot table).
 
 ## Output format
 

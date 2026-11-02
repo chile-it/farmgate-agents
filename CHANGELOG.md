@@ -3,6 +3,22 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.14.0]
+
+Two lessons from a real prod-dump acceptance audit where a literal "FAIL" was actually a pass
+(mis-specified oracle) and the scope sweep caught a migration collision static review missed.
+
+- **Audit oracle must mirror the stored field's semantics** (references/farmgate.md → Money/compute
+  axioms, depth). A prod-dump `stored == live` audit whose "live" side doesn't match the field's
+  documented intent (pre-override / snapshot / override-zeroed) manufactures false mismatches. Also:
+  a `NULL` stored value on a *pre-existing* field whose consumers guard it (`NULL > t` is false in
+  SQL, same as `0`) is not a regression — don't coerce unrelated pre-existing NULLs→0 in a focused PR.
+- **Migration Engineer: re-check the version against CURRENT origin/main after every rebase.** A
+  branch cut off a stale base can pick a version main has *already shipped* (an `==` collision, not
+  `≤`) → on a prod already at that version Odoo silently skips the folder and the migration never
+  runs, though CI runs it once. And the `-u` proof only means something if the dump is below your
+  version (else the upgrade no-ops); confirm from the log that your folder actually ran.
+
 ## [0.13.0]
 
 Harden the existing oracle/scope discipline and its tooling; retain the 15-agent roster.
