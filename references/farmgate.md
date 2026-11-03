@@ -161,6 +161,18 @@ exact expected cents, not an approximate, for at least one multi-line FX fixture
 bypasses the checks, so `AccessError` never fires. Exercise the restricted role explicitly
 (`with_user(minimal_group_user)`) or the whole ACL axis goes unverified.
 
+**Run, don't read — a stored money field needs a mutation-journey test per input leg.** A
+`stored == live` audit (prod-dump or otherwise) is a *photograph*: it catches "the value is wrong
+*now*", never "the value *goes* wrong after someone changes X through a write path that lacks a
+refresh trigger". A stored field with no `@api.depends` has a hand-maintained trigger set, and review
+cannot prove that set complete against the field's full (often transitive) input closure — e.g.
+`bill_id → bill FX rate → delivery-commission reprice → exposure`. The only verification that closes
+this is the one QA does: **execute the user journey**. For each input leg that can move the value,
+write a test that MUTATES that leg through the ORM (`record.write({leg: new})`, create/cancel/unlink,
+change a currency rate, re-point a bill) and then re-reads the PERSISTED column (raw SQL), asserting it
+refreshed to a hand-derived oracle. Do it proactively for **every** leg of the closure, not reactively
+for the one QA just found — that is the difference between reading the code and running the system.
+
 ## Proactive / invariant-based review (don't wait for QA to find it)
 
 The axes above are *reactive* — each enumerates a failure mode someone already hit. This layer is

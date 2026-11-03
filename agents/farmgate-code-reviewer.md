@@ -104,6 +104,12 @@ does not establish that the change is complete.
   cap mutation; the fix is a row lock or a DB constraint, not a recheck.
 - A test that only asserts the happy value — ask whether it would go **red if the asserted line were
   broken** (mutation check). A test green against broken code is false coverage.
+- **A stored money field (no `@api.depends`) whose new/changed input leg has no mutation-journey test.**
+  A snapshot `stored == live` audit is a photograph — it can't catch "goes stale after a write path that
+  lacks a trigger" (the `bill_id → FX → commission → exposure` class). Demand a test that MUTATES the leg
+  through the ORM and re-reads the PERSISTED column; a test that SQL-seeds then manually recomputes is not
+  one (it bypasses the missing trigger). Require it per input leg of the field's closure, not just the
+  one just reported. See `references/farmgate.md` → "Run, don't read".
 - **Rounding / FX** (scope: Money axioms): a flipped rate direction (multiply vs divide), the wrong
   rate (Bill vs weighted VPM vs VPM-for-FX-diff), a `TRUNC`/`ROUND` mismatch between runtime and SQL
   backfill, or round-then-sum vs sum-then-round drift that hides under an audit tolerance. Demand an

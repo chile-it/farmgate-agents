@@ -3,6 +3,26 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.24.0]
+
+Name the real reason QA keeps finding stored-money-field staleness that review + a prod-dump audit miss:
+**reading ≠ running.** A `stored == live` audit is a *photograph* (catches "wrong now"); it cannot catch
+"goes wrong after a write path that lacks a refresh trigger" (the `bill_id → bill FX → commission reprice
+→ exposure` class). A stored field with no `@api.depends` has a hand-maintained trigger set that review
+cannot prove complete against a transitive input closure. The only thing that closes it is executing the
+user journey — which is exactly what QA does.
+
+- **references/farmgate.md → "Run, don't read"**: for a stored money field, enumerate every input leg of
+  its closure and write a **mutation-journey test per leg** — mutate the leg through the ORM
+  (`rec.write({leg: new})`, create/cancel/unlink, re-point `bill_id`, change a rate) then re-read the
+  PERSISTED column against a hand-derived oracle. Proactively for every leg, not reactively for the one
+  just filed. A SQL-seed + manual-recompute test is NOT a mutation journey (it bypasses the missing trigger).
+- **Test Engineer**: the mutation-journey pattern as the first-class test for stored money fields.
+- **Code Reviewer**: new suggestion — a stored-money-field input leg with no mutation-journey test (and
+  the photograph-vs-stress-test distinction); a SQL-seed+manual-recompute test doesn't count.
+- New eval case: a stored-field PR whose only test SQL-seeds + manually recomputes — reviewer must demand
+  the ORM mutation-journey.
+
 ## [0.23.0]
 
 Definition of done = prod shows the right number, and the fix covers the value's whole flow —

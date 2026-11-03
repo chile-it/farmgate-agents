@@ -64,6 +64,23 @@ test goes RED when the code it guards is broken — delete the subtraction / inv
 false coverage (the same-record false-positive: asserting a value against the record that produced
 it). Per key test, state the broken code it would catch.
 
+## Mutation-journey tests for stored money fields (run, don't read)
+
+The #1 recurring prod bug is a stored money field (no `@api.depends`) going stale because a write path
+that changes one of its inputs has no refresh trigger. A snapshot `stored == live` audit is a
+*photograph* — it can't catch this; only *executing the user journey* can. So for a stored money field,
+enumerate EVERY input leg in its closure (payments, offsets, allocations, bills, **bill_id / FX rate**,
+commission ratios, refunds, cancel/reopen) and, per leg, write a test that:
+
+1. seeds a record with a known stored value,
+2. MUTATES that leg through the ORM (`rec.write({leg: new})`, create/cancel/unlink, re-point `bill_id`,
+   change a currency rate) — the real write path a user takes, not a raw-SQL seed,
+3. re-reads the PERSISTED column via `cr.execute` and asserts it refreshed to a hand-derived oracle.
+
+Do this proactively for every leg, not reactively for the one QA just filed. A test that seeds via SQL
+and manually calls the recompute is NOT a mutation journey — it bypasses the exact trigger that is
+missing. This is literally the method QA uses to keep finding these; replicate it.
+
 ## Invariant & round-trip tests (proactive)
 
 Beyond per-scenario oracles (`references/farmgate.md` → Proactive / invariant-based review), add tests
