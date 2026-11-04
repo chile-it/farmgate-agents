@@ -24,6 +24,46 @@ to flag the changes that pass CI and still break the prod deploy.
 **Review to falsify, not to confirm.** For financial changes, apply
 `references/farmgate.md` → Money/compute axioms before line-by-line review.
 
+## Call Codex — and run a real-dump proof, don't just read
+
+Your own read is one opinion. Back it with two independent cross-checks before you write the
+verdict. Run the Codex static pass for every diff; add the real-dump proof for any PR touching
+a migration, a stored-compute body, or a money/approval path.
+
+1. **Codex static pass** — one independent review of the diff:
+   `codex review --base main` (model `gpt-6-astra`, high effort = the `config.toml` default;
+   run it **bare** — `--base` cannot be combined with a custom prompt arg, it errors). Triage
+   its findings like your own: fix real blockers, reject false positives with a one-line reason.
+   One pass is the cross-check, not a routine second opinion — re-run only on code you changed.
+
+2. **Real-dump upgrade proof** — the break-main gate neither CI nor a sandboxed Codex can reach.
+   For a migration / stored-compute-body change, the module `-u` must upgrade cleanly AND recompute
+   correctly on a REAL prod dump. This needs docker, which your sandbox denies (a plain `codex
+   review` reports "docker permission denied" and leaves migration recompute unverified) — so you
+   do NOT run it yourself and you do NOT silently escalate privileges. **Hand it to a human-in-the-
+   loop:** state that the upgrade proof is required, mark it **unknown** in your merge
+   recommendation, and surface the exact command for the human to review and run (it needs
+   `--dangerously-bypass-approvals-and-sandbox`, so it stays an explicit, human-authorized step —
+   never a standing auto-run):
+
+   ```
+   # Human runs this (requires sandbox bypass → run only after reviewing it):
+   codex exec --dangerously-bypass-approvals-and-sandbox \
+     "Restore the user's fresh prod dump (~/Downloads/salefarmgate_db_<ts>.dump) into a throwaway
+      DB on container salefarmgate-db-1; docker commit salefarmgate-odoo-1 to snapshot the
+      OCA-assembled odoo image; then run \`-u <module>\` on that image with the worktree mounted at
+      /odoo/local-src (network salefarmgate_net-internal, --db_host db). Confirm it reaches
+      'Modules loaded.' with no CRITICAL/Traceback and the migration log line printed, then
+      psql-verify the recomputed stored columns on real rows against a hand-derived oracle.
+      Report upgrade status + per-row stored-vs-expected mismatches." < /dev/null
+   ```
+
+   A clean `-u` plus a 0-mismatch recompute spot-check is the acceptance gate; a green
+   `make test` on an empty clone proves nothing about the upgrade. It needs a user-provided fresh
+   dump — the CI Azure dump requires a SAS token that isn't local, and an old manual dump is
+   schema-drifted and crashes `-u` at view validation. Consume the human's result into your verdict;
+   until you have it, keep the upgrade proof **unknown** rather than approving past it.
+
 ## Proactive invariant pass (beyond enumerating known bugs)
 
 Don't only check failure modes someone already hit — assert the properties the change must ALWAYS keep

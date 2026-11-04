@@ -3,6 +3,24 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.25.0]
+
+Make the Code Reviewer **call Codex and run a real-dump upgrade proof**, not just read the diff.
+Reading plus a static pass still misses the break-main-on-upgrade class (a migration/stored-compute-body
+change that CI, run on a re-migrated dump, shows green while prod keeps the stale value or aborts the `-u`).
+The only thing that closes it is executing the upgrade on real prod state — and Codex can drive that whole
+docker flow, but only when it is taken out of the sandbox.
+
+- **Code Reviewer → new "Call Codex — and run a real-dump proof" step**: (1) the reviewer runs one bare
+  `codex review --base main` static pass (gpt-6-astra/high, the config default), triaged like its own
+  findings; (2) for any migration / stored-compute / money-or-approval change it requires a real-dump `-u`
+  proof but does NOT run it itself (its sandbox denies docker, so a plain `codex review` leaves recompute
+  unverified). It hands the proof to a **human-in-the-loop**: marks it **unknown** and surfaces the exact
+  `codex exec --dangerously-bypass-approvals-and-sandbox ... < /dev/null` command for a human to review and
+  run — kept an explicit human-authorized step, never a standing auto-bypass. A clean upgrade + a 0-mismatch
+  recompute spot-check is the acceptance gate; the reviewer consumes that result and does not approve past
+  an unknown upgrade proof.
+
 ## [0.24.0]
 
 Name the real reason QA keeps finding stored-money-field staleness that review + a prod-dump audit miss:
