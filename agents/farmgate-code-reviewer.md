@@ -83,6 +83,13 @@ transition, replay, editing a frozen field, acting on an unheld seat, cap evasio
 re-break a fix recorded in the memory bank, or revert a settled decision? Demand a fault-injection and an
 authorization-bypass test for anything on a money or approval path.
 
+A prod-dump `-u` replay only proves the shapes PRESENT in that dump, reached via the UPGRADE path — it is
+blind to: the fresh `-i` install path, data shapes absent from the dump (corrupt/empty/boundary rows),
+concurrency (REPEATABLE-READ races), and runtime/config paths outside the diff (org sync, admin UI/API).
+For any new DB constraint, guarded branch, or synced relation, reason explicitly about those four axes
+(install-vs-upgrade, concurrency, absent/corrupt data, out-of-diff mutators) — most bugs that slip a
+green dump-replay live there. See the Blocker checklist's constraint/sync/appointment items.
+
 ## Scope sweep (do this BEFORE line-by-line review)
 
 Return a scope map covering the shared breadth axes, with source paths, affected consumers,
@@ -114,6 +121,35 @@ does not establish that the change is complete.
   backfill in the same PR. See `references/odoo.md` → Backfilling a stored compute after a logic change
 - A value interpolated into raw SQL via f-string/`%` instead of a `%s` parameter (injection)
 - A view referencing a field/group/xmlid not declared or already removed — aborts at module load
+- A DB-level constraint/index/trigger (EXCLUDE/GiST/UNIQUE/partial) created ONLY in a `migrations/`
+  script, not also via the model's `init()`/`_auto_init` — a fresh `-i` install never receives it, so
+  the guarantee holds on upgraded DBs but silently vanishes on a clean install. Install it from a path
+  shared by install AND upgrade.
+- An "at most one live X" (single incumbent / single active row) invariant guarded only by an ORM
+  `@api.constrains` — under Postgres REPEATABLE READ two concurrent writers each pass their own snapshot
+  check and both commit, leaving two live rows (unroutable/ambiguous). Needs a deferred DB exclusion/
+  unique constraint; the ORM check is only the friendly error. Demand a concurrent-appointment test.
+- A table-wide DB constraint (`WHERE active`) enforcing a rule that applies to only ONE capability/
+  subtype — a valid sibling row of another kind (e.g. a legitimately multi-holder non-OA level) aborts
+  the upgrade or later commits. Scope the constraint, or enforce a staffing-kind invariant so the
+  table-wide form is correct by construction.
+- A data-integrity validation (corrupt window, bad FK, orphan) placed only in the happy branch
+  (e.g. incumbent-found) while a "nothing-found / vacant / early-return" branch still deletes or
+  archives rows — bad data is silently destroyed instead of raising for reconciliation. Validate ALL
+  affected rows up front, before any archive/delete branch.
+- A "corrupt date-window" check that `COALESCE(date_from, cutover/today)` or `COALESCE(date_to, infinity)`
+  before comparing — it flags a legitimate open-start or already-expired row (NULL start + past end) as
+  invalid and aborts the upgrade. Only `date_from IS NOT NULL AND date_to IS NOT NULL AND date_from >
+  date_to` is genuinely corrupt.
+- A relation an org/background sync rewrites via a blanket intersect/overwrite (`member_ids &= managers`)
+  with no sync-ownership marker — a departure/manager change silently removes admin-added rows. Sync must
+  track and prune only sync-owned rows (mirror the sibling branch that already does, e.g.
+  `holder_ids.filtered("synced")`). Flag the asymmetry when one branch guards ownership and another doesn't.
+- An authority/grant/delegation keyed on a user identity (`on_behalf_of_id == incumbent.user_id`) rather
+  than the specific appointment/assignment that issued it — re-appointing the same user within an old
+  grant's window revives stale authority, and a future-dated end never revokes when the date passes. Bind
+  the grant to its originating appointment and resolve/revoke on that appointment's boundary; fail closed
+  on a NULL/mismatched binding.
 - A test that depends on CI-dump operational rows instead of seeding its own
 - A `@skip` added to silence a failing test
 - Vietnamese in comments, docstrings, or test assertions

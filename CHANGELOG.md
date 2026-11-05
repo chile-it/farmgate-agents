@@ -3,6 +3,35 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.26.0]
+
+Teach the Code Reviewer the **adversarial-edge classes a green prod-dump replay stays blind to** —
+distilled from the OA "Delegation of Authority" stack review, where human QA kept catching real bugs that
+two rounds of codex review + a dump `-u` replay missed. Root cause was a category gap, not a quantity one:
+a dump replay only proves the shapes present in that dump via the upgrade path; it can't see the fresh-
+install path, concurrency, absent/corrupt data shapes, or runtime/config mutators outside the diff.
+
+- **Failure-path & adversarial pass → new dump-replay blind-spot note**: for any new DB constraint,
+  guarded branch, or synced relation, reason explicitly about four axes — install-vs-upgrade, concurrency,
+  absent/corrupt data, out-of-diff mutators — because that's where bugs that pass a green replay live.
+- **Blocker checklist → seven new 🔴 heuristics** (each a real QA catch on the OA stack):
+  1. DB constraint/index/trigger created only in a `migrations/` script, not also via the model's
+     `init()`/`_auto_init` — a fresh `-i` install never receives it.
+  2. An "at most one live X" invariant guarded only by an ORM `@api.constrains` — REPEATABLE READ lets two
+     concurrent writers both commit; needs a deferred DB exclusion/unique constraint.
+  3. A table-wide DB constraint (`WHERE active`) enforcing a rule meant for only one capability/subtype —
+     a valid sibling row aborts the upgrade; scope it or enforce a staffing-kind invariant.
+  4. A data-integrity validation placed only in the happy branch while a vacant/early-return branch still
+     deletes/archives rows — bad data silently destroyed; validate all rows before any destructive branch.
+  5. A "corrupt date-window" check that `COALESCE`s a NULL bound to today/infinity — flags legitimate
+     open-start/expired rows as invalid; only both-bounds-present `from > to` is corrupt.
+  6. A relation an org/background sync rewrites via blanket intersect with no ownership marker — silently
+     wipes admin-added rows; prune only sync-owned rows and flag the branch asymmetry.
+  7. Authority/grant keyed on user identity rather than the appointment that issued it — re-appointing the
+     same user revives stale authority; bind to the appointment and revoke at its boundary, fail-closed.
+
+Reflects the OA delegation stack (PRs #4421/#4486/#4720/#4763) knowledge snapshot.
+
 ## [0.25.0]
 
 Make the Code Reviewer **call Codex and run a real-dump upgrade proof**, not just read the diff.
