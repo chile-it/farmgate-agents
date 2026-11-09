@@ -3,6 +3,26 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.27.0]
+
+Add a sixteenth subagent, the **Approval Engine Analyst** — a FarmGate-owner-side
+reviewer for the cross-system "shared approval engine" effort (tc-services
+`internal/approval`, FarmNet, FarmHub credit-limit). It guards the order-specific OA
+invariants a generic engine tends to flatten and defends against relocating
+appointments/delegations out of the caller.
+
+- **New domain agent `farmgate-approval-engine-analyst`**: compares a shared/generalized
+  approval-engine proposal against the OA engine actually on `main`, flags what is
+  order-specific and must not be shared (freeze/scoring-pull seam, seat/incumbent
+  routing, checker SLA forfeit), and recommends proving a new engine on a lower-risk
+  flow before rewiring live order approval.
+- **New `references/approval-engine.md`**: the FarmGate baseline (OA engine + RBAC
+  seat/delegation models + the tc-services orderrisk core), the order-specific
+  invariants from the full-swap spike, and the shape of the shared-engine proposal.
+- **Evals**: routing + correctness coverage for the new agent.
+
+Reflects the FarmGate approval snapshot at the shared-engine review (late 2026).
+
 ## [0.26.0]
 
 Teach the Code Reviewer the **adversarial-edge classes a green prod-dump replay stays blind to** —
