@@ -58,8 +58,13 @@ a migration, a stored-compute body, or a money/approval path.
       Report upgrade status + per-row stored-vs-expected mismatches." < /dev/null
    ```
 
-   A clean `-u` plus a 0-mismatch recompute spot-check is the acceptance gate; a green
-   `make test` on an empty clone proves nothing about the upgrade. It needs a user-provided fresh
+   A clean `-u` plus a recompute spot-check is the acceptance gate; a green `make test` on an
+   empty clone proves nothing about the upgrade. **The spot-check oracle must be derived
+   INDEPENDENTLY of the compute's own formula** — a 0-mismatch sweep of `recomputed == my_SQL`
+   where the SQL re-states the compute's JOINs proves consistency, not correctness. Hand-trace a
+   few real rows from their source relations (and the exact record named in the ticket) and
+   compare the code output to that. See `references/odoo.md` → "Verifying a stored-compute
+   change: the oracle must be independent". It needs a user-provided fresh
    dump — the CI Azure dump requires a SAS token that isn't local, and an old manual dump is
    schema-drifted and crashes `-u` at view validation. Consume the human's result into your verdict;
    until you have it, keep the upgrade proof **unknown** rather than approving past it.
@@ -186,6 +191,12 @@ does not establish that the change is complete.
   through the ORM and re-reads the PERSISTED column; a test that SQL-seeds then manually recomputes is not
   one (it bypasses the missing trigger). Require it per input leg of the field's closure, not just the
   one just reported. See `references/farmgate.md` → "Run, don't read".
+- **A stored-compute change "verified" by `invalidate_recordset` + read, or by a 0-mismatch sweep
+  against a SQL re-statement of the same formula.** The first returns the STORED (old) value — not
+  a recompute — so it passes on stale data; the second proves consistency, not correctness. Demand
+  an independent oracle: the code output (via `_compute_x()` or the `-u` recompute) checked against
+  hand-traced source records / the ticket's exact expected values. See `references/odoo.md` →
+  "Verifying a stored-compute change: the oracle must be independent".
 - **Rounding / FX** (scope: Money axioms): a flipped rate direction (multiply vs divide), the wrong
   rate (Bill vs weighted VPM vs VPM-for-FX-diff), a `TRUNC`/`ROUND` mismatch between runtime and SQL
   backfill, or round-then-sum vs sum-then-round drift that hides under an audit tolerance. Demand an

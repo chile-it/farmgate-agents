@@ -108,6 +108,31 @@ A ticket that says "no backfill" is describing intent, not licensing a half-fix:
 reads a stored column, the backfill IS the fix for existing data — raise it rather than shipping
 code that leaves the reported record wrong.
 
+### Verifying a stored-compute change: the oracle must be independent
+
+Two traps when proving a stored-compute change on real data — both produce a confident "pass" on
+broken logic:
+
+1. **Consistency ≠ correctness.** `recomputed_column == my_SQL` proves nothing when that SQL
+   re-implements the compute's own JOINs/filters — a wrong formula matches a wrong re-statement of
+   itself, so a 0-mismatch sweep across thousands of rows can still be entirely wrong. The oracle
+   must be DERIVED INDEPENDENTLY of the formula: hand-trace a handful of real records from their
+   source relations (a GD → that GD's own `sales_id`, a bill → the invoice it's mapped to), or use
+   the exact values the ticket/BA states as expected, then compare the CODE's output to THAT. A
+   full-table self-consistency check is a sanity bound, not the proof; always back it with a few
+   rows checked against a source of truth the compute did not produce — ideally the exact record
+   named in the ticket.
+
+2. **Reading a stored field does NOT recompute it.** After the new code lands,
+   `recs.invalidate_recordset(['f']); recs.f` returns the STORED (old) value — invalidation only
+   drops the cache and Odoo re-reads the column. To see the NEW output on existing rows you must
+   call the method directly (`recs._compute_f()`) or run the `-u` that drops + recomputes the
+   column (the migration path). An `odoo shell` "check" that invalidates and reads will happily
+   print the stale value and look like a pass. (In a TransactionCase this trap is hidden: creating
+   fixtures mutates a tracked `@api.depends` leg, which marks the field to-compute, so the read
+   there DOES recompute — which is exactly why a green unit test still needs the real-record oracle
+   above.)
+
 ## Flush scope
 
 ```python
