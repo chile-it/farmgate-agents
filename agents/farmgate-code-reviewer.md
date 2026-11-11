@@ -197,6 +197,14 @@ does not establish that the change is complete.
   an independent oracle: the code output (via `_compute_x()` or the `-u` recompute) checked against
   hand-traced source records / the ticket's exact expected values. See `references/odoo.md` →
   "Verifying a stored-compute change: the oracle must be independent".
+- **An either/or over two data sources gated by an assumed invariant (`X if cond else Y`) where a
+  union is correct and cheap.** If the invariant ever fails, one source's rows silently vanish — and
+  a verification oracle that re-states the same branch will "confirm" the bug on the shape the data
+  exercises. Prefer the superset (`X | Y`, with dedup), and require the oracle to exercise the OTHER
+  branch from raw rows. Treat a domain-analyst invariant ("masters never hold own rows") as a
+  hypothesis to test on real data, not a guarantee. (FARMGATE-619: the SO compute picked `child_ids`
+  only for masters; 35/43 real masters carried their own rows and showed BLANK, while a children-only
+  oracle reported 0 mismatch.) See `references/odoo.md` → the same section, point 3.
 - **Rounding / FX** (scope: Money axioms): a flipped rate direction (multiply vs divide), the wrong
   rate (Bill vs weighted VPM vs VPM-for-FX-diff), a `TRUNC`/`ROUND` mismatch between runtime and SQL
   backfill, or round-then-sum vs sum-then-round drift that hides under an audit tolerance. Demand an

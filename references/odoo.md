@@ -133,6 +133,19 @@ broken logic:
    there DOES recompute — which is exactly why a green unit test still needs the real-record oracle
    above.)
 
+3. **A branched compute needs an oracle that EXERCISES the branch — and prefer a union over
+   either/or.** When the compute picks source A vs B by a condition or an assumed invariant
+   (`lines = own if cond else children`), an oracle that re-states the same branch agrees with buggy
+   code on the shape the data happens to exercise, so it "confirms" the bug. The oracle must be
+   derived from the raw source rows AND must cover the branch the data does not obviously show.
+   Worse, the invariant the branch trusts may simply be false in prod: in FARMGATE-619 the compute
+   assumed "a master bill never holds its own mapping rows, only its children do" (an analyst's
+   invariant) and used `child_ids` only — but **35 of 43 real masters carried their own rows and
+   silently showed a BLANK column**, and a children-only SQL oracle reported 0 mismatch because it
+   mirrored the same wrong branch. **Treat a domain-analyst invariant as a hypothesis to test on
+   real data, not a correctness guarantee; when a union/superset is correct and cheap
+   (`own | children`), prefer it over `if/else` so a false invariant cannot drop data.**
+
 ## Flush scope
 
 ```python
