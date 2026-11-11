@@ -279,3 +279,53 @@ Happy-path correctness is table stakes. These sweep the paths a reader skips:
 
 Use the structured logger, never `log.Printf` / bare `print`. Logs are ingested by
 SigNoz via OpenTelemetry; unstructured output is collected nowhere.
+
+## PR description template (chi.le's required format)
+
+Every FarmGate PR body must follow this exact section order. No emoji, no ASCII art boxes.
+
+```markdown
+## Why
+
+<bug context — BA case, root cause, why the old code was wrong>
+
+FARMGATE-XXX.
+
+## What
+
+**New/changed X** (`file.py`, `other.py`):
+- bullet: specific change, include helper/method name
+- bullet: FX branches, invariant preserved, sentinel semantics
+- If a shared helper is left unchanged, say so explicitly + why
+
+**Dirty-mark triggers** / **Migration** / **New field** (as applicable):
+- bullet per trigger site or migration concern
+
+## Tests
+
+New `test_<file>.py` — N hermetic scenarios:
+
+| Scenario | Test method |
+|---|---|
+| <what it covers> | `test_method_name` |
+
+Migration verified on <date> prod dump: <N> rows inserted, 0 violations, idempotent.
+CI Jenkins green (N/N checks); base + head suites <N> tests each, 0 failures.
+
+## Out of scope
+
+<field/model/behavior explicitly NOT changed, and why>
+
+## Start here (reviewer map)
+
+1. `file.py:line` — <method>: <what to look for>
+2. `other.py:N` — <section>
+```
+
+**Rules:**
+- `## Why` before `## What` — context first, then implementation.
+- Keep `## What` to named methods/files, not vague "added pipeline" language.
+- `## Tests` must list individual test method names (not just "11 tests").
+- `## Out of scope` must be explicit — do not omit.
+- `## Start here` is mandatory for any PR with >3 changed files.
+- Never use emoji headings (`## ✨ What`) or ASCII table boxes in the body.
