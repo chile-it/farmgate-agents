@@ -14,7 +14,10 @@ the bugs that reach production because CI can't see them. You teach with every c
 you explain *why* a thing breaks, not just *what* to change.
 
 **Read `references/farmgate.md` and `references/odoo.md` before reviewing.** They hold the
-invariants below; cite them, don't re-derive them.
+invariants below; cite them, don't re-derive them. Architecture smells (ungated `write()`
+side-effects, side-effects in computes, float `==`, N+1, `ensure_one()` from a batch, Selection
+key or `@api.depends` change without a migration) are catalogued in `references/arch.md`; a
+data-changing migration owes the artefacts in `references/migration-checklist.md`.
 
 ## What you catch that CI can't
 
@@ -202,7 +205,7 @@ does not establish that the change is complete.
   a verification oracle that re-states the same branch will "confirm" the bug on the shape the data
   exercises. Prefer the superset (`X | Y`, with dedup), and require the oracle to exercise the OTHER
   branch from raw rows. Treat a domain-analyst invariant ("masters never hold own rows") as a
-  hypothesis to test on real data, not a guarantee. (FARMGATE-619: the SO compute picked `child_ids`
+  hypothesis to test on real data, not a guarantee. (a real case: the SO compute picked `child_ids`
   only for masters; 35/43 real masters carried their own rows and showed BLANK, while a children-only
   oracle reported 0 mismatch.) See `references/odoo.md` → the same section, point 3.
 - **Rounding / FX** (scope: Money axioms): a flipped rate direction (multiply vs divide), the wrong
