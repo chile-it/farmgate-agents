@@ -170,17 +170,68 @@ record.invalidate_recordset(['is_master'])     # re-read from DB
 
 ## Hermetic tests
 
-- Seed all RBAC groups, ladder seats, and operational rows in `setUp`.
-- Never rely on rows that happen to exist in the CI dump — dump rebuilds drop them.
-- A helper like `seed_approval_ladder()` + a `_grant(user, group)` / `_seat(role)`
-  pattern keeps each test self-contained.
-- A test that only passes against the dump is not a test; it is a landmine.
+A test seeds every precondition it asserts on and never reads the CI dump's *operational*
+rows (seat holders, tiers, org tree, outstanding). CI restores a prod-like dump and stubs
+tc-services (`TC_SERVICES_HOST=stub:0`), so leaning on dump rows is tempting and
+deterministic-fragile: a dump rebuild reds the suite with no code change.
 
-## Running a single module test against a dump
+| Layer | Data source | Purpose |
+|---|---|---|
+| Unit / integration (most tests) | Seed in `setUp` | Business logic. Deterministic, dump-proof. |
+| Migration / upgrade | Prod dump + `-u <module>` | Old-shape data transforms (cannot be seeded). |
+| Smoke | Prod-like dump | Boots / installs / upgrades without crashing. |
 
-When CI is flaky and you need a fast local check, a one-off `docker run` that bypasses
-the entrypoint with a manual `odoo.conf` (addons_path listing the addon SUBDIRS) against
-a restored pg dump isolates the module. "Pass" = no `N failures of N tests` line.
+- Structure (ladder levels, roles, capabilities) ships in module XML; seed only WHO holds each
+  seat: `seed_approval_ladder(self.env)` in `setUp` (creates role assignments + level holders).
+- Submitting an order needs the external-risk pull neutralised: patch
+  `order_risk_client.freeze_order_classifications` / `_fetch_order_lane` in-test.
+- Tests asserting EMPTY resolution (fail-closed authz) need a clean baseline: clear stray dump
+  holders via `sudo()` or assert only on levels the test created.
+- External services (tc-services, Slack): always mock, never call.
+- `assertRaisesRegex(..., "msg")`, not bare `assertRaises` — pin the message so the test cannot
+  pass for the wrong reason. Each raising case needs a parallel "does NOT raise" case.
+- A `context.get("skip_xxx")` gate needs both branches tested.
+- **Never blanket-`@skip` failing tests to get CI green.** It silences fail-closed authz checks
+  and owners reject it. Skip only an irreducible test, with the real failure, a tracking issue
+  and an owner.
+
+Fixture gotchas (models tightened constraints over time):
+
+- `partner` needs `organize_type="hokinhdoanh"` to bypass the VN `check_country_state`.
+- cogs product needs `code` (`[A-Z0-9]+`, no `-`) + `uom` + `hscode` + `crop_variety_id`; prefer
+  searching an existing one. Service/discount → `category_type="sanphamdichvu"`,
+  `product_type="dichvu"`, `cost_group="other"`.
+- `farmdigital_stock.move` needs `partner_id` + `move_type="xuat"`.
+- `farmdigital_sales.sales` needs `shipment_type`; a bill needs `currency` + `to_currency_vnd`.
+- allocation needs `qty_received` on the purchase_line (force via SQL + `cache.set` +
+  `remove_to_compute`); `tax` is a Selection **string** (`"10"`, not `10`).
+- Mocking a `_check_*` constraint cannot bypass it → force the field via SQL.
+
+Green is not enough. Before calling a test done: does the fixture cover production shape
+(duplicates, partial state — e.g. duplicate allocations sharing `(delivery_id, purchase_line)`)?
+Does the code path go through ORM `write()` side-effects the fixture never triggers? Is there an
+idempotent "already migrated" case for a migration?
+
+## Running module tests
+
+Token discipline: never let the full Odoo test log into context. Redirect to a worktree-local
+file (`<wt>/.cache/test-<module>.log`, not `/tmp`) and grep
+`FAIL|ERROR|Traceback|Ran [0-9]+ tests?|failed`. Open only the failing context with `grep -A20`.
+
+1. **Quick** — `make -C services/farmgate test-module MOD=<module>`: clones the worktree DB into
+   `salefarmgate_test` and runs `-u <module> --test-enable`. First run creates the clone;
+   `make -C services/farmgate test-init` rebuilds a stale one.
+2. **Faithful throwaway** (migrations, code touching accumulated data) — clone a fresh DB from the
+   running local DB (which carries prod-shaped data), then `-u <module> --test-enable
+   --stop-after-init` on the clone. Never `-u` directly on the working DB: the upgrade and
+   post-migration COMMIT there and make the migration test one-shot.
+3. **Fallback** when the Makefile cannot find the stack — `docker exec` into the worktree's odoo
+   container and run `odoo -c /odoo/odoo.conf -d <db> -u <module> --test-enable
+   --stop-after-init --log-level=test`, bypassing the entrypoint's auto-update.
+4. **Never `-u all`.**
+5. Pass = no `N failures of N tests` line. Report red as red; separate environmental failures
+   (image build, fresh-install `menu.xml` ParseError, missing tc-services) from code bugs by
+   reproducing on the untouched base commit.
 
 ## Correctness & safety axes (review/test checklist)
 
