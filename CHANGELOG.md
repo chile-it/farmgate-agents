@@ -3,6 +3,33 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.28.0]
+
+One standard set: the plugin is the single home for FarmGate workflow knowledge, and it no
+longer carries a second ship loop beside the Techcoop `ship-loop`.
+
+- **`ship` → `ship-gates`**: the loop steps (worktree, commit, PR, CI watch, review rounds,
+  merge gate, teardown) are removed — the Techcoop `ship-loop` / `ship-ready` / `done` skills
+  own them. What remains is the FarmGate layer that loop calls before a PR opens: agent
+  dispatch, the upgrade-path proof on a prod-shaped dump, the scope map, the correctness
+  oracle, blast radius + rollback class, and the evidence handed back for the PR body.
+- **New skill `review-pr`**: the PR-review process (merge-base diff for stacked PRs, Code
+  Reviewer + author re-verification, migration reproduced on a dump, severity/`file:line`/fix
+  format, senior body, single `COMMENT` review after confirmation).
+- **New `references/migration-checklist.md`**: ORM side-effect audit, SQL grain/cardinality
+  proof, compute-fidelity mirror, migration-chain composition, operator visibility
+  (count/impact/rollback), dry-run script, faithful full-upgrade verification. The Migration
+  Engineer applies it; the Code Reviewer blocks a data migration without its artefacts.
+- **New `references/arch.md`**: the DO/DON'T architecture catalogue (ungated `write()`
+  side-effects, side-effects in computes, float `==`, N+1, `ensure_one()`, Selection key and
+  `@api.depends` changes without a migration) cited by the Code Reviewer.
+- **`references/odoo.md`**: Hermetic tests expanded (test pyramid, seat seeding, freeze patch,
+  fixture gotchas, no blanket `@skip`); new "Running module tests" runbook (quick clone,
+  faithful throwaway, container fallback, never `-u all`, log discipline).
+
+These absorb the former worktree-local `/migration`, `/arch`, `/test`, `/write-test` and
+`/review-pr` commands, which are retired.
+
 ## [0.27.0]
 
 Add a sixteenth subagent, the **Approval Engine Analyst** — a FarmGate-owner-side

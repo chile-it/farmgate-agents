@@ -72,12 +72,14 @@ farmgate-agents/
 │   ├── farmgate-partner-analyst.md
 │   ├── farmgate-rbac-analyst.md
 │   └── farmgate-slack-card-engineer.md
-├── skills/                        # 6 workflow skills (process glue), auto-activating
-│   ├── ship/SKILL.md              # headline — full-cycle ship loop (self-contained)
-│   └── …                          # create-pr, commit, respond-reviews, fix-ci, release
+├── skills/                        # 7 workflow skills (process glue), auto-activating
+│   ├── ship-gates/SKILL.md        # FarmGate gates called from the Techcoop ship-loop
+│   └── …                          # review-pr, create-pr, commit, respond-reviews, fix-ci, release
 ├── references/
 │   ├── farmgate.md                # project context, ask-gates, hard rules
-│   ├── odoo.md                    # generic Odoo 16 migration/flush/test patterns
+│   ├── odoo.md                    # generic Odoo 16 migration/flush/test patterns + test runbook
+│   ├── migration-checklist.md     # data-migration artefacts: grain, cardinality, fidelity, dry-run
+│   ├── arch.md                    # architecture DO/DON'T catalogue for reviewers
 │   └── glossary.md                # VN↔EN domain terms + model map
 ├── hooks/                         # deterministic enforcement (PostToolUse)
 │   ├── hooks.json
@@ -100,26 +102,30 @@ decomposition) stays in the **agents**, so nothing is duplicated.
 
 | Skill | What it does |
 |---|---|
-| 🚀 **`ship`** | The headline — full-cycle ship loop: preflight → worktree → agent review → local gate → upgrade-path proof (migration PRs) → commit → PR → Plane ticket → CI-to-green → review replies → **human merge gate** → teardown |
+| 🚦 **`ship-gates`** | The FarmGate layer inside the Techcoop `ship-loop`: agent dispatch (Feature Lead → Migration Engineer → Test Engineer → Code Reviewer gate), the upgrade-path proof on a prod-shaped dump, the scope map, the correctness oracle, blast radius + rollback class — then hands the evidence back to the loop |
+| **`review-pr`** | Review a PR and post it: merge-base diff for stacked PRs, Code Reviewer + your own re-verification, migration reproduced on a dump, severity + `file:line` + fix, senior body, one `COMMENT` review after confirmation |
 | **`create-pr`** | Open a PR per repo convention (English Why>What body) + the matching Plane ticket |
 | **`commit`** | Conventional commits, one logical layer at a time, no co-author/emoji |
 | **`respond-reviews`** | Triage every bot + human PR comment, fix real issues, reply to all |
 | **`fix-ci`** | Diagnose + fix a red FarmGate CI run |
 | **`release`** | Cut a release (version bump + notes) |
 
-`ship` is **self-contained** and delegates the deep checks to the agent roster — the **Code Reviewer**
-gates every diff, the **Migration Engineer** owns migrations + the `-u` upgrade proof, the **Test
-Engineer** writes hermetic tests, the **Feature Lead** slices cross-module work — and never merges
-autonomously.
+The **loop itself is not here.** Worktree, draft PR, CI watch, review rounds, the human merge gate
+and teardown belong to the Techcoop `ship-loop` / `ship-ready` / `done` skills (the team standard,
+`techcoop-claude-plugins`). `ship-gates` is what that loop calls for a FarmGate change — it delegates the
+deep checks to the agent roster (the **Code Reviewer** gates every diff, the **Migration Engineer** owns
+migrations + the `-u` upgrade proof, the **Test Engineer** writes hermetic tests, the **Feature Lead**
+slices cross-module work) and never merges.
 
-> **Why only six?** Skills that merely duplicated an agent (deep review, migration scaffolding, writing
-> tests) or were generic/personal (planning, translate, local-stack doctor, reporting commands) were
-> dropped — one capability, one home. Reach for the **agent** when you need domain judgement; the skills
+> **Why only seven?** Skills that merely duplicated an agent (migration scaffolding, writing tests) or
+> the team loop (a second ship loop) or were generic/personal (planning, translate, local-stack doctor,
+> reporting commands) were dropped — one capability, one home. Their durable knowledge moved into
+> `references/` (`migration-checklist.md`, `arch.md`, the test runbook in `odoo.md`). Reach for the **agent** when you need domain judgement; the skills
 > are just the workflow around it.
 
 ```
-Ship this.
-Open a PR for this change and take it all the way to the merge gate.
+Ship this.            # ship-loop runs; ship-gates fires before the PR opens
+Review PR #1234.      # review-pr
 ```
 
 ---
