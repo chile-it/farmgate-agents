@@ -125,13 +125,17 @@ actual submit path, not just `action_next_stage`.
 ## Running a module test
 
 ```bash
-make -C services/farmgate test MODULE=<addon>
+make -C services/farmgate test-module MOD=<addon>
 ```
 
 For an isolated check against a dump, a one-off `docker run` bypassing the entrypoint with
 a manual `odoo.conf` (addons_path = the addon SUBDIRS) + a restored pg dump works. "Pass"
 = no `N failures of N tests` line in the output; read the summary line, not just the exit
 code.
+
+Inside the Techcoop `ship-loop` these rules are applied inline, not by spawning this agent, and
+every test that guards a claim gets a row in the evidence table of `skills/ship-gates/SKILL.md`
+Gate 1.3 (invariant, independent expected value, wrong implementation it rejects, seen red).
 
 ## Output format
 

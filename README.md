@@ -102,7 +102,7 @@ decomposition) stays in the **agents**, so nothing is duplicated.
 
 | Skill | What it does |
 |---|---|
-| 🚦 **`ship-gates`** | The FarmGate layer inside the Techcoop `ship-loop`: agent dispatch (Feature Lead → Migration Engineer → Test Engineer → Code Reviewer gate), the upgrade-path proof on a prod-shaped dump, the scope map, the correctness oracle, blast radius + rollback class — then hands the evidence back to the loop |
+| 🚦 **`ship-gates`** | The FarmGate adapter for the Techcoop `ship-loop` / `design-loop`: which gate fires at which loop step (scope map, tests with a mutation-checked evidence table, self-review, consumers, upgrade-path proof, oracle, blast radius + rollback class). Inside the loop the Test Engineer, Migration Engineer and Code Reviewer rules run inline, because `ship-loop` forbids subagents in its steps |
 | **`review-pr`** | Review a PR and post it: merge-base diff for stacked PRs, Code Reviewer + your own re-verification, migration reproduced on a dump, severity + `file:line` + fix, senior body, one `COMMENT` review after confirmation |
 | **`create-pr`** | Open a PR per repo convention (English Why>What body) + the matching Plane ticket |
 | **`commit`** | Conventional commits, one logical layer at a time, no co-author/emoji |

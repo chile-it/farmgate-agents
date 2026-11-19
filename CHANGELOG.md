@@ -3,6 +3,20 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.29.0]
+
+The plugin plugs into the Techcoop `ship-loop` and `design-loop` instead of sitting beside them.
+
+- **`ship-gates` is now a step map.** It names the loop step each FarmGate gate fires at, and why:
+  `ship-loop` does not call it, and forbids subagents inside its steps. Read-only analysts run
+  before the loop (scope for `design-loop`); the Test Engineer, Migration Engineer and Code
+  Reviewer rules run inline inside it.
+- **Test evidence gate (Gate 1.3).** Every test that guards a claim gets a row: invariant,
+  independent expected value, the wrong implementation it rejects, and whether it was seen red.
+  Unchecked tests are labelled "not mutation-checked". The table feeds `ship-ready`'s Claims.
+- **Consumers gate (Gate 1.5)** and a scope-map Gate 0 before the design.
+- **Fix:** the Test Engineer ran `make test MODULE=`; the module runner is `make test-module MOD=`.
+
 ## [0.28.0]
 
 One standard set: the plugin is the single home for FarmGate workflow knowledge, and it no
