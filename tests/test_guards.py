@@ -182,6 +182,115 @@ class HookTests(unittest.TestCase):
         xml.write_text('<broken>')
         self.assertEqual(self.manual('check_slack_channel_passthrough.py').returncode, 2)
 
+    def test_new_test_module_must_be_imported_by_the_tests_package(self):
+        tests = self.addon / 'tests'
+        tests.mkdir()
+        listed, multi, orphan = (tests / f'test_{n}.py' for n in ('listed', 'multi', 'orphan'))
+        for file in (listed, multi, orphan):
+            file.write_text('class T:\n    pass\n')
+        (tests / '__init__.py').write_text(
+            'from . import test_listed  # registered\nfrom . import (\n    test_other,\n    test_multi as m,\n)\n')
+        for file, expected in ((listed, 0), (multi, 0), (orphan, 2)):
+            with self.subTest(file=file.name):
+                result = self.run_hook('check_migration_safety.py', json.dumps({'tool_input': {'file_path': str(file)}}))
+                self.assertEqual(result.returncode, expected, result.stderr)
+        self.assertIn('from . import test_orphan', result.stderr)
+        self.assertEqual(self.manual('check_migration_safety.py').returncode, 1)
+        (tests / '__init__.py').write_text('from . import test_listed\nfrom . import test_multi\n')
+        result = self.run_hook('check_migration_safety.py', json.dumps({'tool_input': {'file_path': str(tests / '__init__.py')}}))
+        self.assertEqual(result.returncode, 2, 'an __init__ edit must flag the sibling it leaves out')
+        self.assertIn('test_orphan.py', result.stderr)
+        (tests / '__init__.py').write_text('from . import test_listed\nfrom . import test_multi\nfrom .test_orphan import T\n')
+        self.assertEqual(self.manual('check_migration_safety.py').returncode, 0)
+
+
+audit = module('stored_field_audit', 'scripts/stored_field_audit.py')
+
+
+class StoredFieldAuditTests(unittest.TestCase):
+    SOURCE = '''
+from odoo import api, fields, models
+
+
+class Sample(models.Model):
+    _name = "x.sample"
+    qty = fields.Float()
+    price = fields.Float()
+    rate = fields.Float(compute="_compute_rate")
+    no_trigger = fields.Float(compute="_compute_no_trigger", store=True)
+    partial = fields.Float(compute="_compute_partial", store=True)
+    covered = fields.Float(compute="_compute_covered", store=True)
+    chained = fields.Float(compute="_compute_chained", store=True)
+    searched = fields.Float(compute="_compute_searched", store=True)
+    display_only = fields.Float(compute="_compute_display_only")
+    pair_a = fields.Float(compute="_compute_pair", store=True)
+    pair_b = fields.Float(compute="_compute_pair", store=True)
+
+    def _compute_rate(self):
+        for rec in self:
+            rec.rate = rec.qty
+
+    def _compute_no_trigger(self):
+        for rec in self:
+            rec.no_trigger = rec.qty * rec.price
+
+    @api.depends("qty")
+    def _compute_partial(self):
+        for rec in self:
+            rec.partial = rec.qty * rec.price
+
+    @api.depends("qty", "price")
+    def _compute_covered(self):
+        for rec in self:
+            rec.covered = rec.qty * rec.price
+
+    @api.depends("rate")
+    def _compute_chained(self):
+        for rec in self:
+            rec.chained = rec.rate
+
+    @api.depends("qty")
+    def _compute_searched(self):
+        for rec in self:
+            rec.searched = self.env["x.line"].search_count([("sample_id", "=", rec.id)])
+
+    def _compute_display_only(self):
+        for rec in self:
+            rec.display_only = rec.qty
+
+    @api.depends("qty")
+    def _compute_pair(self):
+        for rec in self:
+            rec.pair_a = rec.qty
+            rec.pair_b = rec.pair_a * 2
+'''
+
+    def kinds(self, touched=None):
+        return sorted((f.field, f.kind) for f in audit.audit_source(self.SOURCE, 'sample.py', touched))
+
+    def test_each_refresh_gap_is_reported_for_the_right_field(self):
+        self.assertEqual(self.kinds(), [
+            ('chained', 'chained'),
+            ('no_trigger', 'no-depends'),
+            ('partial', 'legs'),
+            ('searched', 'search-based'),
+        ])
+
+    def test_the_missing_input_leg_is_named_and_outputs_are_not(self):
+        partial = next(f for f in audit.audit_source(self.SOURCE) if f.field == 'partial')
+        self.assertIn('price', partial.note)
+        self.assertNotIn('partial', partial.note.split(':')[1])
+
+    def test_only_fields_touched_by_the_diff_are_reported(self):
+        line = next(i for i, text in enumerate(self.SOURCE.splitlines(), 1) if '_compute_partial(self)' in text)
+        self.assertEqual(self.kinds({line + 1}), [('partial', 'legs')])
+        self.assertEqual(self.kinds(set()), [])
+
+    def test_strict_mode_fails_only_on_a_missing_depends(self):
+        self.assertTrue(any(f.severity == '🔴' for f in audit.audit_source(self.SOURCE)))
+        covered = self.SOURCE.replace('    no_trigger = fields.Float(compute="_compute_no_trigger", store=True)\n', '')
+        self.assertFalse(any(f.severity == '🔴' for f in audit.audit_source(covered)))
+
 
 if __name__ == '__main__':
     unittest.main()

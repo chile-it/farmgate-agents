@@ -71,7 +71,8 @@ later the PR body; whatever stays unverified goes in as an open question.
    never write "yes". A stored money field needs one mutation-journey test per input leg. A test
    with no row in this table is not counted as coverage. The same table feeds `ship-ready`'s
    Claims section and the `test-value-audit` routine check.
-   **Prove each new test actually ran**: its class is imported in the package's `tests/__init__.py`,
+   **Prove each new test actually ran**: its class is imported in the package's `tests/__init__.py`
+   (the plugin's `check_migration_safety.py` hook flags a test module that is not),
    `Starting <Class>.<test>` appears in the log for every test you added, and the summary counts at
    least that many. Reviewers found tests that never ran or used an invalid fixture in 8 PRs.
 4. **Self-review before the PR opens.** Apply the **Code Reviewer** rules inline to
@@ -134,6 +135,12 @@ Apply the breadth sweep in `references/farmgate.md` → Money/compute axioms. Re
 
 Use **unknown** when a dump count is unavailable; never label an unmeasured path latent.
 Carry uncovered paths and unanswered oracle questions into the review recommendation.
+
+For any diff that touches a stored computed field, run
+`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/stored_field_audit.py" --root <worktree>` and attach its
+table to the Lifecycle row. It lists the stored computes the diff touches with no `@api.depends`,
+with inputs missing from it, that search records, or that depend on a non-stored computed field.
+It reads one class at a time, so treat each row as a lead to check, not a verdict.
 
 ## Gate 4 — Correctness oracle (financial / compute PRs)
 
