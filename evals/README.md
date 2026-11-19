@@ -127,3 +127,23 @@ Categories follow `skills/ship-gates`: `test-weak` (Gate 1.3), `code-rule` (1.4)
 (design-loop), `evidence-process`, `nit`, `other`. Categories are assigned by a model from the
 review text and were only spot-checked by reading samples; treat shares as approximate. The raw
 review text stays out of git; the committed findings file holds one short summary per finding.
+
+## Lead-catch replay
+
+Does a gated review recall more of what the first human review caught than a generic one? For 12
+merged PRs the diff is rebuilt as it stood when the first human review landed. A `plain` reviewer
+and a `gates` reviewer (the ship-gates rules plus the stored-field audit, applied inline) read it in
+a checkout of that commit; a judge marks each human finding caught, partial or missed.
+
+```bash
+python evals/replay_lead_catch.py select    # pick PRs, rebuild first-round diff and findings
+python evals/replay_lead_catch.py run       # both reviewers, 3 PRs at a time (~12 min)
+python evals/replay_lead_catch.py judge     # verdicts → evals/replay_results.json, prints the report
+```
+
+First run (12 PRs, 42 first-round findings, opus medium, one run per reviewer): recall 61% plain vs
+65% gates. The gap is within noise: gates did better on 5 PRs, worse on 3, equal on 4. Only
+`test-weak` stands out (50% vs 94%, n=8). `sibling-consumer` and `money-oracle` came out lower with
+gates (n=6 and n=7). Gates raised findings per PR from 9.8 to 13.8; whether the extra findings are
+correct is not measured. The judge is a model and was not checked by hand; the plain reviewer is a
+strong baseline (same model, can read the repo). Repeat runs before drawing conclusions.

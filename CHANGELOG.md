@@ -3,6 +3,12 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.31.1]
+
+- **New `evals/replay_lead_catch.py`**: replays merged PRs at the commit of the first human review
+  and compares a plain reviewer with a gated one. First run (12 PRs): recall 61% vs 65%, within
+  noise; only test findings clearly improved (50% vs 94%, n=8). No agent or skill changed.
+
 ## [0.31.0]
 
 Two reviewer-catch gaps move from advice to deterministic checks.
