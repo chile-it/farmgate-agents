@@ -3,6 +3,18 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.31.0]
+
+Two reviewer-catch gaps move from advice to deterministic checks.
+
+- **Hook: unregistered test module (🔴).** `check_migration_safety.py` flags a `tests/test_*.py` that
+  `tests/__init__.py` never imports, and re-checks the siblings when `__init__.py` is edited.
+  Run against tc-api `main`, it found 8 test files that never run.
+- **New `scripts/stored_field_audit.py`.** Lists the stored computed fields a diff touches that have
+  no `@api.depends`, inputs missing from it, a search-based compute, or a depends on a non-stored
+  computed field. Advisory; `--strict` fails on a missing `@api.depends`. `ship-gates` Gate 3 asks
+  for its table.
+
 ## [0.30.0]
 
 Evidence from 74 merged PRs (314 reviewer findings, `evals/lead_catch_findings.jsonl`).

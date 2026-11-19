@@ -15,6 +15,7 @@ Checks (only on files under `services/farmgate/`):
   🔴 ORM call in a migration file (`env[`, `browse(`, `search(`, `create(`, `write(`, …)
   🔴 Migration folder version ≤ origin/main manifest version (Odoo skips equal versions)
   🔴 `__manifest__.py` version bumped with no paired `migrations/<new-version>/` folder
+  🔴 test module not imported in `tests/__init__.py` (Odoo never loads it, the tests never run)
   🟡 `flush_all()` (drains ALL envs on the cursor — scoped flush was almost always meant)
   🟡 `@skip` / `skipUnless` / `pytest.mark.skip` in a test file (hides authz regressions)
   🟡 Vietnamese text in a `.py` comment/string (repo rule: all comments in English)
@@ -241,6 +242,36 @@ def check_vietnamese(path: Path, text: str):
     return [("warning", "\n".join(lines))]
 
 
+IMPORT_FROM_DOT = re.compile(r"^\s*from\s+\.\s+import\s+(\([^)]*\)|[^\n]+)", re.M)
+IMPORT_FROM_MODULE = re.compile(r"^\s*from\s+\.(\w+)\s+import\b", re.M)
+
+
+def imported_siblings(init_text: str) -> set[str]:
+    """Module names a package `__init__.py` imports with relative imports."""
+    code = "\n".join(line.split("#", 1)[0] for line in init_text.splitlines())
+    names = {m.group(1) for m in IMPORT_FROM_MODULE.finditer(code)}
+    for m in IMPORT_FROM_DOT.finditer(code):
+        for part in m.group(1).strip("()").replace("\n", " ").split(","):
+            token = part.strip().split(" as ")[0].strip()
+            if token:
+                names.add(token)
+    return names
+
+
+def check_test_registered(path: Path, text: str):
+    if path.suffix != ".py" or not path.name.startswith("test_") or path.parent.name != "tests":
+        return []
+    init = path.parent / "__init__.py"
+    if init.is_file() and path.stem in imported_siblings(init.read_text(encoding="utf-8", errors="replace")):
+        return []
+    return [(
+        "blocker",
+        f"🔴 `{path.name}` is not imported in `tests/__init__.py`. Odoo only loads test modules "
+        f"that package imports, so these tests never run and CI stays green. Add "
+        f"`from . import {path.stem}`.",
+    )]
+
+
 def run_all_checks(path: Path, text: str):
     findings = []
     findings += check_orm_in_migration(path, text)
@@ -249,6 +280,7 @@ def run_all_checks(path: Path, text: str):
     findings += check_flush_all(path, text)
     findings += check_test_skip(path, text)
     findings += check_vietnamese(path, text)
+    findings += check_test_registered(path, text)
     return findings
 
 
@@ -274,6 +306,9 @@ def run_stdin() -> int:
             return 0
         text = path.read_text(encoding="utf-8", errors="replace")
         findings = run_all_checks(path, text)
+        if path.name == "__init__.py" and path.parent.name == "tests":
+            for sibling in sorted(path.parent.glob("test_*.py")):
+                findings += check_test_registered(sibling, "")
         if findings:
             print("\n\n".join(msg for _, msg in findings), file=sys.stderr)
             return 2  # surface to Claude; the edit already applied (PostToolUse)

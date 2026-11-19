@@ -84,9 +84,9 @@ farmgate-agents/
 ├── hooks/                         # deterministic enforcement (PostToolUse)
 │   ├── hooks.json
 │   ├── check_slack_channel_passthrough.py
-│   └── check_migration_safety.py  # ORM-in-migration, version/manifest pairing, flush, @skip, VN
+│   └── check_migration_safety.py  # ORM-in-migration, version/manifest pairing, flush, @skip, VN, unregistered test module
 ├── evals/                         # routing + correctness harnesses + cases
-├── scripts/                       # install.sh, validate.py, check_drift.py
+├── scripts/                       # install.sh, validate.py, check_drift.py, stored_field_audit.py
 ├── CONTRIBUTING.md                # how to add an agent (keeps the pattern consistent)
 └── .claude-plugin/                # installable as a Claude Code plugin
 ```
@@ -196,7 +196,8 @@ whether anyone remembered to invoke an agent:
 - **`check_migration_safety.py`** — the deterministic subset of the code-reviewer's blocker
   checklist. Edit a file under `services/farmgate/` and it flags ORM in a migration (🔴 KeyError
   on the prod upgrade), a migration folder ≤ origin/main's version (🔴 Odoo skips it silently), a
-  manifest bump with no paired `migrations/<version>/` folder (🔴), plus `flush_all()`, a test
+  manifest bump with no paired `migrations/<version>/` folder (🔴), a test module that its
+  `tests/__init__.py` never imports (🔴: Odoo never runs it), plus `flush_all()`, a test
   `@skip`, and Vietnamese in a `.py` (🟡). These pass CI (dump/fresh-install) and still break the
   prod upgrade — so they can't be left to an opt-in review.
 - **`check_slack_channel_passthrough.py`** — backs the Slack-card engineer: edit a
