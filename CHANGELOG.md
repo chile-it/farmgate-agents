@@ -3,6 +3,15 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.30.0]
+
+Evidence from 74 merged PRs (314 reviewer findings, `evals/lead_catch_findings.jsonl`).
+
+- **New `evals/collect_lead_catch.py` and `classify_lead_catch.py`** to repeat the analysis.
+- **Gate 1.3**: prove each new test actually ran (imported, `Starting <Class>.<test>` in the log,
+  counted in the summary). Reviewers found never-run tests or invalid fixtures in 8 PRs.
+- **Gate 1.7**: stacked PRs must work on their own base, not only at the top head (7 PRs).
+
 ## [0.29.0]
 
 The plugin plugs into the Techcoop `ship-loop` and `design-loop` instead of sitting beside them.

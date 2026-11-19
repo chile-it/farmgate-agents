@@ -71,6 +71,9 @@ later the PR body; whatever stays unverified goes in as an open question.
    never write "yes". A stored money field needs one mutation-journey test per input leg. A test
    with no row in this table is not counted as coverage. The same table feeds `ship-ready`'s
    Claims section and the `test-value-audit` routine check.
+   **Prove each new test actually ran**: its class is imported in the package's `tests/__init__.py`,
+   `Starting <Class>.<test>` appears in the log for every test you added, and the summary counts at
+   least that many. Reviewers found tests that never ran or used an invalid fixture in 8 PRs.
 4. **Self-review before the PR opens.** Apply the **Code Reviewer** rules inline to
    `git diff origin/main...HEAD` (`agents/farmgate-code-reviewer.md`, `references/arch.md`), on top
    of the Odoo hot spots `ship-loop` 2.2 already lists. Fix every blocking finding. A plain-logic
@@ -83,6 +86,10 @@ later the PR body; whatever stays unverified goes in as an open question.
    only those.
 6. **Migration version re-check right before pushing**: if `origin/main` advanced and its
    manifest version is now `>=` yours, renumber folder + manifest, else deploy silently skips it.
+7. **Stacked PRs: each member works on its own base.** The refresh triggers (`@api.depends`,
+   write hooks), backfill and migration a member's formula needs ship in that member, not in a
+   later one; check out each head, not only the top. Reviewers flagged stale intermediate heads in
+   7 PRs.
 
 ## Gate 2 — Upgrade-path proof (migration / schema-affecting PRs only)
 

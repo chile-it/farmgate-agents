@@ -110,3 +110,20 @@ python -m unittest discover -s tests -v
 CLI evals run without tools, local settings, MCP servers or persisted sessions in a temporary
 directory. Transport errors, empty answers and SDK truncation fail the run; they are not scored
 as agent reasoning failures. No eval executes its planted migration or touches a database.
+
+## Lead-catch analysis
+
+What reviewers caught on real merged PRs, mapped to the gate that should have caught it. It is
+analysis of history, not a pass/fail gate.
+
+```bash
+python evals/collect_lead_catch.py                 # gh: review text of merged FarmGate PRs → ~/.cache (not in git)
+python evals/classify_lead_catch.py                # model tags each finding → evals/lead_catch_findings.jsonl
+python evals/classify_lead_catch.py --report       # distribution by category and reviewer
+```
+
+Categories follow `skills/ship-gates`: `test-weak` (Gate 1.3), `code-rule` (1.4), `sibling-consumer`
+(1.5 and 3), `upgrade-data` (2), `money-oracle` (4), `blast-rollback` (5), `alignment`
+(design-loop), `evidence-process`, `nit`, `other`. Categories are assigned by a model from the
+review text and were only spot-checked by reading samples; treat shares as approximate. The raw
+review text stays out of git; the committed findings file holds one short summary per finding.
