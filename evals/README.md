@@ -141,9 +141,20 @@ python evals/replay_lead_catch.py run       # both reviewers, 3 PRs at a time (~
 python evals/replay_lead_catch.py judge     # verdicts → evals/replay_results.json, prints the report
 ```
 
-First run (12 PRs, 42 first-round findings, opus medium, one run per reviewer): recall 61% plain vs
-65% gates. The gap is within noise: gates did better on 5 PRs, worse on 3, equal on 4. Only
-`test-weak` stands out (50% vs 94%, n=8). `sibling-consumer` and `money-oracle` came out lower with
-gates (n=6 and n=7). Gates raised findings per PR from 9.8 to 13.8; whether the extra findings are
-correct is not measured. The judge is a model and was not checked by hand; the plain reviewer is a
-strong baseline (same model, can read the repo). Repeat runs before drawing conclusions.
+Four independent reviewer runs on the same 12 PRs and 42 first-round findings (opus medium), plus two
+extra judge passes over the first run (`python evals/replay_lead_catch.py compare` prints this):
+
+| | plain | gates |
+|---|---|---|
+| recall per run | 61%, 57%, 54%, 52% | 65%, 64%, 64%, 61% |
+| mean (range) | 56% (52 to 61) | 64% (61 to 65) |
+| judge re-pass on run 1 | 58%, 57% | 68%, 65% |
+
+Gates were ahead in all four runs (+5, +7, +11, +8 points). Judge noise is about 3 points, smaller
+than the spread between reviewer runs (9 points for plain). By category: `test-weak` is clearly
+better with gates (81 to 94% vs 50 to 75%) and `code-rule` is equal or better (29 to 50% vs 21 to
+29%); `sibling-consumer`, `upgrade-data` and `money-oracle` overlap, so no uplift there. The first
+run's apparent drop in those categories was noise. Gates raise findings per PR from about 9.5 to
+14; whether the extra findings are correct is not measured. The judge is a model and was not
+checked by hand, the plain reviewer is a strong baseline (same model, can read the repo), and 42
+findings from 12 PRs is a small sample.

@@ -3,6 +3,13 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.31.2]
+
+- **`replay_lead_catch.py`**: `--tag` for repeat runs, a `compare` command, and a ref per fetched
+  commit (an unreferenced fetched commit is pruned by `git gc`, which broke a repeat run).
+- **Replay repeated 4 times** (12 PRs, 42 findings): gates recall 64% on average vs 56% plain, ahead
+  in every run; the gain is in test and code-rule findings, not sibling, upgrade or money ones.
+
 ## [0.31.1]
 
 - **New `evals/replay_lead_catch.py`**: replays merged PRs at the commit of the first human review
