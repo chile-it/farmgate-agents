@@ -39,6 +39,15 @@ STATE = Path.home() / ".cache/farmgate-agents/replay"
 CASES = STATE / "cases.json"
 FINDINGS = HERE / "lead_catch_findings.jsonl"
 RESULTS = HERE / "replay_results.json"
+
+
+def runs_path(tag: str) -> Path:
+    return STATE / (f"runs-{tag}.json" if tag else "runs.json")
+
+
+def results_path(tag: str) -> Path:
+    """Untagged results are the committed file; tagged repeats stay in the cache."""
+    return STATE / f"results-{tag}.json" if tag else RESULTS
 MAX_DIFF_CHARS = 90_000
 MAX_DIFF_LINES = 1800
 
@@ -92,11 +101,9 @@ def cmd_select(args) -> int:
         if not found:
             continue
         commit, comments = found
-        if subprocess.run(["git", "-C", str(clone), "cat-file", "-e", commit], capture_output=True).returncode != 0:
-            fetched = subprocess.run(["git", "-C", str(clone), "fetch", "-q", "origin", commit], capture_output=True)
-            if fetched.returncode != 0:
-                print(f"PR {number}: commit {commit[:8]} not fetchable", file=sys.stderr)
-                continue
+        if not pin_commit(clone, commit, number):
+            print(f"PR {number}: commit {commit[:8]} not fetchable", file=sys.stderr)
+            continue
         base = sh("git", "-C", str(clone), "merge-base", "origin/main", commit).strip()
         diff = sh("git", "-C", str(clone), "diff", base, commit, "--", "services/farmgate")
         if not diff.strip() or diff.count("\n") > MAX_DIFF_LINES:
@@ -164,7 +171,17 @@ def claude(prompt: str, cwd: Path, model: str, extra: list[str]) -> str:
     return proc.stdout
 
 
+def pin_commit(clone: Path, sha: str, pr: int) -> bool:
+    """Fetch `sha` if missing and point a ref at it: an unreferenced fetched commit is pruned by `git gc`."""
+    ref = f"refs/farmgate-agents-replay/{pr}"
+    if subprocess.run(["git", "-C", str(clone), "cat-file", "-e", sha], capture_output=True).returncode != 0:
+        return subprocess.run(["git", "-C", str(clone), "fetch", "-q", "origin", f"{sha}:{ref}"], capture_output=True).returncode == 0
+    return subprocess.run(["git", "-C", str(clone), "update-ref", ref, sha], capture_output=True).returncode == 0
+
+
 def run_case(case: dict, clone: Path, model: str) -> dict:
+    if not pin_commit(clone, case["commit"], case["pr"]):
+        raise RuntimeError(f"PR {case['pr']}: commit {case['commit'][:8]} cannot be fetched")
     wt = STATE / "wt" / str(case["pr"])
     wt.parent.mkdir(parents=True, exist_ok=True)
     if not wt.exists():
@@ -187,7 +204,7 @@ def cmd_run(args) -> int:
     clone = Path(state["clone"])
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         runs = list(pool.map(lambda c: run_case(c, clone, args.model), state["cases"]))
-    (STATE / "runs.json").write_text(json.dumps(runs, indent=1, ensure_ascii=False), encoding="utf-8")
+    runs_path(args.tag).write_text(json.dumps(runs, indent=1, ensure_ascii=False), encoding="utf-8")
     return 0
 
 
@@ -224,7 +241,7 @@ def judge(truth: list[dict], review: list[dict], model: str) -> list[str]:
 
 def cmd_judge(args) -> int:
     cases = {c["pr"]: c for c in json.loads(CASES.read_text(encoding="utf-8"))["cases"]}
-    runs = json.loads((STATE / "runs.json").read_text(encoding="utf-8"))
+    runs = json.loads(runs_path(args.runs_tag or args.tag).read_text(encoding="utf-8"))
 
     def one(run: dict) -> dict:
         case = cases[run["pr"]]
@@ -238,15 +255,16 @@ def cmd_judge(args) -> int:
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(one, runs))
-    RESULTS.write_text(json.dumps(results, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    results_path(args.tag).parent.mkdir(parents=True, exist_ok=True)
+    results_path(args.tag).write_text(json.dumps(results, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return cmd_report(args)
 
 
 # --- report ----------------------------------------------------------------------------
 
 
-def cmd_report(_args) -> int:
-    results = json.loads(RESULTS.read_text(encoding="utf-8"))
+def cmd_report(args) -> int:
+    results = json.loads(results_path(getattr(args, "tag", "")).read_text(encoding="utf-8"))
     score = {"caught": 1.0, "partial": 0.5, "missed": 0.0}
     print(f"{len(results)} PRs, {sum(len(r['truth']) for r in results)} first-round findings\n")
     print(f"{'reviewer':8} {'caught':>7} {'partial':>8} {'missed':>7} {'recall':>7} {'findings/PR':>12}")
@@ -271,6 +289,45 @@ def cmd_report(_args) -> int:
     return 0
 
 
+def recall(results: list[dict], who: str) -> float:
+    score = {"caught": 1.0, "partial": 0.5, "missed": 0.0}
+    verdicts = [v for r in results for v in r[who]["verdicts"]]
+    return sum(score[v] for v in verdicts) / max(len(verdicts), 1)
+
+
+def cmd_compare(_args) -> int:
+    """Recall of each reviewer across every saved result set: the committed run and each tagged repeat."""
+    sets = {"committed": json.loads(RESULTS.read_text(encoding="utf-8"))}
+    for path in sorted(STATE.glob("results-*.json")):
+        sets[path.stem.removeprefix("results-")] = json.loads(path.read_text(encoding="utf-8"))
+    print(f"{'result set':12} {'plain':>7} {'gates':>7} {'gates-plain':>12}")
+    series: dict[str, list[float]] = {"plain": [], "gates": []}
+    for name, results in sets.items():
+        p, g = recall(results, "plain"), recall(results, "gates")
+        series["plain"].append(p)
+        series["gates"].append(g)
+        print(f"{name:12} {p:7.0%} {g:7.0%} {g - p:+12.0%}")
+    for who, values in series.items():
+        print(f"{who:6} mean {sum(values) / len(values):.0%}, range {min(values):.0%} to {max(values):.0%}")
+    cats = collections.defaultdict(lambda: {"n": 0, "plain": [], "gates": []})
+    for results in sets.values():
+        for who in ("plain", "gates"):
+            per_cat = collections.defaultdict(list)
+            for r in results:
+                for i, t in enumerate(r["truth"]):
+                    per_cat[t["category"]].append({"caught": 1.0, "partial": 0.5, "missed": 0.0}[r[who]["verdicts"][i]])
+            for cat, vals in per_cat.items():
+                cats[cat]["n"] = len(vals)
+                cats[cat][who].append(sum(vals) / len(vals))
+    print("\nby category across result sets (min to max recall):")
+    for cat in CATEGORIES:
+        if cat in cats:
+            c = cats[cat]
+            span = lambda v: f"{min(v):4.0%}-{max(v):4.0%}"
+            print(f"  {cat:18} n={c['n']:3}  plain {span(c['plain'])}  gates {span(c['gates'])}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -280,11 +337,16 @@ def main() -> int:
     r = sub.add_parser("run")
     r.add_argument("--workers", type=int, default=3)
     r.add_argument("--model", default="opus")
+    r.add_argument("--tag", default="", help="name of this repeat; untagged writes runs.json")
     j = sub.add_parser("judge")
     j.add_argument("--model", default="sonnet")
-    sub.add_parser("report")
+    j.add_argument("--tag", default="", help="result set name; untagged writes the committed replay_results.json")
+    j.add_argument("--runs-tag", default="", help="judge the runs of this tag (default: same as --tag)")
+    rp = sub.add_parser("report")
+    rp.add_argument("--tag", default="")
+    sub.add_parser("compare")
     args = ap.parse_args()
-    return {"select": cmd_select, "run": cmd_run, "judge": cmd_judge, "report": cmd_report}[args.cmd](args)
+    return {"select": cmd_select, "run": cmd_run, "judge": cmd_judge, "report": cmd_report, "compare": cmd_compare}[args.cmd](args)
 
 
 if __name__ == "__main__":
