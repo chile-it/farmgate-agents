@@ -1,0 +1,446 @@
+[
+ {
+  "pr": 4488,
+  "title": "fix(farmgate): include received offsets in vendor outstanding (FARMGATE-532)",
+  "truth": [
+   {
+    "summary": "Received offsets applied to a bill and split to a live sales order are counted as paid for the SO but still left as vendor exposure; subtract live bill-to-SO splits (partial and full) and refresh stored PO/supplier balances when splits change.",
+    "category": "money-oracle"
+   },
+   {
+    "summary": "Cancelling or reopening an SO funded only by received offset credit leaves stored PO and supplier exposure stale, because affected vendors are found only via payment allocations, not offset-to-SO allocations.",
+    "category": "sibling-consumer"
+   },
+   {
+    "summary": "Changed compute does not refresh existing stored vendor outstanding or supplier totals; add a versioned, idempotent raw-SQL backfill preserving overrides and currency conversion rules.",
+    "category": "upgrade-data"
+   },
+   {
+    "summary": "Add regression tests for partial and full split cases, and assert persisted balances after SO cancel/reopen without a manual recompute.",
+    "category": "test-weak"
+   }
+  ],
+  "plain": {
+   "findings": 6,
+   "verdicts": [
+    "partial",
+    "caught",
+    "caught",
+    "partial"
+   ]
+  },
+  "gates": {
+   "findings": 12,
+   "verdicts": [
+    "missed",
+    "partial",
+    "caught",
+    "partial"
+   ]
+  }
+ },
+ {
+  "pr": 4333,
+  "title": "feat(farmgate): stored cashflow_ap_vnd — bill formula + @api.depends + freshness (FARMGATE-507/508/509)",
+  "truth": [
+   {
+    "summary": "Bill value is converted to PO currency but claim value is subtracted unconverted, giving wrong AP for foreign-currency bills (e.g. 2,599,990 instead of 2,340,000 VND). Convert each claim and add a test for this case.",
+    "category": "money-oracle"
+   },
+   {
+    "summary": "Existing stored balances are not recomputed on upgrade when the formula changes; a 10M bill with 3M claim keeps 10M instead of 7M. Add an idempotent SQL backfill and verify the upgrade path.",
+    "category": "upgrade-data"
+   },
+   {
+    "summary": "Calling the compute directly during currency rate refresh goes through Purchase.write(), which resets edit mode on confirmed POs or rejects the rate save. Use Odoo's protected recomputation and test edit state is preserved.",
+    "category": "code-rule"
+   },
+   {
+    "summary": "The introducing formula lacks a dependency on bill claim, so changing a claim from 0 to 3M leaves stale AP in intermediate stack heads. Move the invalidation coverage into this formula.",
+    "category": "sibling-consumer"
+   }
+  ],
+  "plain": {
+   "findings": 11,
+   "verdicts": [
+    "partial",
+    "partial",
+    "missed",
+    "caught"
+   ]
+  },
+  "gates": {
+   "findings": 19,
+   "verdicts": [
+    "partial",
+    "partial",
+    "missed",
+    "caught"
+   ]
+  }
+ },
+ {
+  "pr": 4421,
+  "title": "feat(oa): Phase A — delegation data model (rbac.seat.delegation) (FARMGATE-521)",
+  "truth": [
+   {
+    "summary": "No-delete ACL doesn't stop sudo callers from deleting grants, and deleting an approval level cascades to delegation rows, erasing the grant trail. Reject unlink, restrict parent deletion, test both paths.",
+    "category": "code-rule"
+   },
+   {
+    "summary": "Revoked grants (active=False) are hidden by default active_test filtering after reload, and no action/menu exists to review them. Load with active_test=False and show the active indicator.",
+    "category": "sibling-consumer"
+   }
+  ],
+  "plain": {
+   "findings": 13,
+   "verdicts": [
+    "partial",
+    "partial"
+   ]
+  },
+  "gates": {
+   "findings": 14,
+   "verdicts": [
+    "partial",
+    "partial"
+   ]
+  }
+ },
+ {
+  "pr": 4946,
+  "title": "fix(oa): prevent post-score partner re-tier from tripping stale banner (FARMGATE-590)",
+  "truth": [
+   {
+    "summary": "Migration backfills the current partner tier for evaluations scored under a different tier, but the frozen input digest still uses the old tier, so the stale check stays True and approvals remain blocked.",
+    "category": "upgrade-data"
+   },
+   {
+    "summary": "An evaluation scored with an empty tier is treated as a legacy snapshot; assigning a tier later uses the live value and wrongly marks the approved order stale again.",
+    "category": "other"
+   },
+   {
+    "summary": "The new regression test module is not imported in the tests package __init__.py, so the normal Odoo suite never runs it; add the import and verify it executes.",
+    "category": "test-weak"
+   }
+  ],
+  "plain": {
+   "findings": 11,
+   "verdicts": [
+    "caught",
+    "caught",
+    "caught"
+   ]
+  },
+  "gates": {
+   "findings": 15,
+   "verdicts": [
+    "caught",
+    "caught",
+    "caught"
+   ]
+  }
+ },
+ {
+  "pr": 5032,
+  "title": "fix(farmgate): label and re-order offset legs in profit-sharing history",
+  "truth": [
+   {
+    "summary": "Existence filter drops the whole allocation for any done release, so partially released allocations lose their retained principal (e.g. 600k of 1M becomes zero), understating later source LNCS. Keep gross funding plus capped negative release; hide in display only.",
+    "category": "money-oracle"
+   },
+   {
+    "summary": "Filter removes the original bank-fee row when its allocation has a done offset, though the fee was still paid; this also drops it from settlement export and financial accrual. Retain the fee once.",
+    "category": "sibling-consumer"
+   },
+   {
+    "summary": "No test covers a linked partial-release workflow, both GD totals, or the exported Bank fees total for full and partial releases; verification was only rendered SQL over SQLite, not native Odoo.",
+    "category": "test-weak"
+   },
+   {
+    "summary": "PR promises labelling and ordering of offset history, but the change hides VPM and release rows and alters LNCS and export inputs. Restore the financial invariant and update the PR description.",
+    "category": "alignment"
+   },
+   {
+    "summary": "No native Odoo or E2E run, XLSX output check, mixed-currency workflow check, or production-restore before/after measurement; Jenkins build still pending.",
+    "category": "evidence-process"
+   }
+  ],
+  "plain": {
+   "findings": 10,
+   "verdicts": [
+    "caught",
+    "caught",
+    "partial",
+    "partial",
+    "missed"
+   ]
+  },
+  "gates": {
+   "findings": 14,
+   "verdicts": [
+    "caught",
+    "caught",
+    "caught",
+    "partial",
+    "missed"
+   ]
+  }
+ },
+ {
+  "pr": 3621,
+  "title": "fix(farmgate): master-bill money-out counted whole payment on one PO (FARMGATE-325)",
+  "truth": [
+   {
+    "summary": "The new search clears purchase_id on every money-out payment of the bill, including paid payments with no allocation rows, so they drop out of per-PO paid totals and the money-out ledger. Only clear payments whose positive allocations cover the payment amount.",
+    "category": "money-oracle"
+   },
+   {
+    "summary": "Migration's bare EXISTS on payment_allocated also matches partly allocated payments and single-PO bills with two goods receipts, leaving the unallocated remainder on no PO. Require positive allocations to cover the payment, restrict to multi-PO bills, and recheck counts on the prod dump.",
+    "category": "upgrade-data"
+   },
+   {
+    "summary": "Reproduced on prod dump: adding a second goods receipt to bill VBL03010 nulls purchase_id on paid payment VPM04316 (no allocation rows), dropping PO02829's paid amount from 87,000 to 0. Main keeps 87,000.",
+    "category": "money-oracle"
+   },
+   {
+    "summary": "Writing to stale payments trips the closed-PO payment guard, so the Add Deliveries wizard raises an error when a PO is closed, while main succeeds. Skip payments on closed POs or write without triggering the guard.",
+    "category": "code-rule"
+   }
+  ],
+  "plain": {
+   "findings": 8,
+   "verdicts": [
+    "caught",
+    "partial",
+    "partial",
+    "missed"
+   ]
+  },
+  "gates": {
+   "findings": 17,
+   "verdicts": [
+    "caught",
+    "caught",
+    "partial",
+    "caught"
+   ]
+  }
+ },
+ {
+  "pr": 4726,
+  "title": "fix(farmgate): convert VND planned_amount to payment currency in PFSO FIFO (FARMGATE-550)",
+  "truth": [
+   {
+    "summary": "Dividing planned VND amount by the current buy rate does not recover the original currency value when allocations used bill, payment or PO rates; an order with $2,000 remaining gets wrongly excluded. Use native-currency basis or reverse per-allocation conversion, and test differing rates.",
+    "category": "money-oracle"
+   },
+   {
+    "summary": "Test assertions pass even without the fix (6,999.89 and 7,000.11). Assert the expected 2,000/12,000 shares within currency precision, and make the prior payment USD instead of VND.",
+    "category": "test-weak"
+   }
+  ],
+  "plain": {
+   "findings": 10,
+   "verdicts": [
+    "caught",
+    "caught"
+   ]
+  },
+  "gates": {
+   "findings": 12,
+   "verdicts": [
+    "caught",
+    "caught"
+   ]
+  }
+ },
+ {
+  "pr": 4330,
+  "title": "feat(farmgate): cashflow_ap_vnd field with baseline compute — P1 (FARMGATE-505)",
+  "truth": [
+   {
+    "summary": "Editing a completed bill's claim leaves stored AP stale; invalidation must include bill, payment, refund, offset and currency inputs, with a test proving persistence after normal edits without calling compute directly.",
+    "category": "code-rule"
+   },
+   {
+    "summary": "Existing stored credit and already-installed baseline AP stay on old claim rules after upgrade; add an idempotent SQL backfill and verify both upgrade paths.",
+    "category": "upgrade-data"
+   },
+   {
+    "summary": "Refresh dependencies omit the refund receipt's active flag, so archiving a completed refund leaves stored AP stale versus fresh computation; track active changes and test archive and restore.",
+    "category": "code-rule"
+   },
+   {
+    "summary": "Currency-rate refresh matches only the edited rate row ID, but conversion uses the global rate by currency code; bills referencing archived rows of the same code stay stale.",
+    "category": "sibling-consumer"
+   },
+   {
+    "summary": "Invalidation coverage must live in the member introducing the formula, since intermediate stack heads persist incorrect balances that later members hide.",
+    "category": "alignment"
+   }
+  ],
+  "plain": {
+   "findings": 8,
+   "verdicts": [
+    "partial",
+    "partial",
+    "missed",
+    "caught",
+    "missed"
+   ]
+  },
+  "gates": {
+   "findings": 11,
+   "verdicts": [
+    "partial",
+    "partial",
+    "partial",
+    "missed",
+    "missed"
+   ]
+  }
+ },
+ {
+  "pr": 3568,
+  "title": "feat(oa): freeze the GP credit snapshot at scoring time (FARMGATE-298)",
+  "truth": [
+   {
+    "summary": "Saved credit snapshot doesn't record which guarantor it belongs to and isn't cleared when the guarantor changes, so a returned order shows the old guarantor's limit and remaining under the new guarantor's name.",
+    "category": "sibling-consumer"
+   },
+   {
+    "summary": "Add a test covering the guarantor swap case: changing or clearing the guarantor after scoring must not keep showing the old snapshot.",
+    "category": "test-weak"
+   }
+  ],
+  "plain": {
+   "findings": 9,
+   "verdicts": [
+    "caught",
+    "missed"
+   ]
+  },
+  "gates": {
+   "findings": 15,
+   "verdicts": [
+    "caught",
+    "caught"
+   ]
+  }
+ },
+ {
+  "pr": 4971,
+  "title": "fix(farmgate): count commission allocations in vendor outstanding (FARMGATE-589)",
+  "truth": [
+   {
+    "summary": "Native credit-lock path still subtracts the commission share, so the same 20 counts as SO-allocated, settles the commission bill, and appears as free vendor credit; the test pins this. Confirm intent with BO/FinOps or apply the same fix.",
+    "category": "money-oracle"
+   },
+   {
+    "summary": "Several earlier commission regression tests now assert vendor outstanding is 0 at every step, so they pass even if refresh hooks never fire; re-point to sum_payment_for_so or drop them.",
+    "category": "test-weak"
+   },
+   {
+    "summary": "Commission-specific refresh triggers no longer change vendor outstanding yet still run a whole-vendor recompute on every write; remove them or justify keeping them.",
+    "category": "code-rule"
+   },
+   {
+    "summary": "SQL cascade duplicates the Python vendor-outstanding compute and will drift; rounding differs (banker's vs half away from zero), so a later recompute can flip a supplier by 1 VND. Reuse the recompute for changed partners.",
+    "category": "upgrade-data"
+   },
+   {
+    "summary": "CI Odoo jobs for build #2 were still running and the earlier Codex attempt did not complete; no passing run shown.",
+    "category": "evidence-process"
+   },
+   {
+    "summary": "Pre-migration view lookup searches all schemas while regclass and DROP VIEW use search_path, so pg_get_viewdef raises UndefinedTable in no-reports and repeated-migration tests. Use to_regclass and inspect that OID.",
+    "category": "upgrade-data"
+   }
+  ],
+  "plain": {
+   "findings": 10,
+   "verdicts": [
+    "caught",
+    "missed",
+    "missed",
+    "caught",
+    "missed",
+    "caught"
+   ]
+  },
+  "gates": {
+   "findings": 11,
+   "verdicts": [
+    "partial",
+    "caught",
+    "missed",
+    "missed",
+    "missed",
+    "partial"
+   ]
+  }
+ },
+ {
+  "pr": 4002,
+  "title": "fix(stock): backfill blank allocation Sale Order (sales_id) from its GD",
+  "truth": [
+   {
+    "summary": "Migration backfills sales_id but leaves active goods_allocation edges with NULL context_sales_id; next write() creates a duplicate edge and verify_consistency() reports both. Re-key or supersede them, handle collisions, add a test.",
+    "category": "upgrade-data"
+   },
+   {
+    "summary": "After backfill, (PO, SO) 'remaining' summary rows stay missing or understated (e.g. POs 3110, 3259, 3318, 3319, by about 0.8–1.5B VND) until the PO is edited. Rebuild them in SQL or log purchase_ids and add a documented post-deploy sync step.",
+    "category": "upgrade-data"
+   },
+   {
+    "summary": "New migration test module is not imported in tests/__init__.py, so Odoo CI never runs its six cases. Add the import.",
+    "category": "test-weak"
+   }
+  ],
+  "plain": {
+   "findings": 9,
+   "verdicts": [
+    "partial",
+    "caught",
+    "missed"
+   ]
+  },
+  "gates": {
+   "findings": 12,
+   "verdicts": [
+    "caught",
+    "caught",
+    "caught"
+   ]
+  }
+ },
+ {
+  "pr": 3607,
+  "title": "feat(oa): Biz Ops / Fin Ops checker Refuse — return-to-maker with reason dropdown (FARMGATE-297)",
+  "truth": [
+   {
+    "summary": "Production checker seats have no bound user, but the pending filter drops unbound seats for non-admins, so real Biz/Fin checkers see Refuse and then get 'You cannot take this action'. Also accept unbound seats when the actor holds the level.",
+    "category": "code-rule"
+   },
+   {
+    "summary": "Add a test where a non-admin level holder refuses on an unbound seat; current tests only use admin Act-as.",
+    "category": "test-weak"
+   }
+  ],
+  "plain": {
+   "findings": 12,
+   "verdicts": [
+    "caught",
+    "caught"
+   ]
+  },
+  "gates": {
+   "findings": 14,
+   "verdicts": [
+    "caught",
+    "caught"
+   ]
+  }
+ }
+]
