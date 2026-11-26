@@ -27,6 +27,7 @@ Two layers: **role agents** are cross-module (they apply to all 30 FarmGate addo
 | 🧭 **FarmGate Feature Lead** | Decompose a cross-module change into thin, independently-shippable vertical slices and route each slice to the right specialist |
 | 🔌 **FarmGate Seam Analyst** | Guard the boundaries — the tc-services order-risk pull/freeze seam (Go↔Python), the `farmdigital_farmgate_api` contract, and the `farmdigital_mcp` tool surface |
 | 🔗 **FarmGate Approval Engine Analyst** | Review a cross-system "shared approval engine" plan (tc-services `internal/approval`, FarmNet, FarmHub credit-limit) from the FarmGate owner's side — what generalizes vs order-specific (freeze, seat/incumbent, checker SLA forfeit), and ownership of seats/delegations |
+| 🔬 **FarmGate Data Verifier** | Measure a change or claim on a prod-shaped dump before anyone states its impact — before/after per record (GD LNCS/settlement, SO paid/outstanding, partner credit), stored vs recomputed, migration and `rollback.sql` dry runs; read-only on prod |
 
 ### Domain agents (one business area each)
 
@@ -71,7 +72,8 @@ farmgate-agents/
 │   ├── farmgate-farming-analyst.md
 │   ├── farmgate-partner-analyst.md
 │   ├── farmgate-rbac-analyst.md
-│   └── farmgate-slack-card-engineer.md
+│   ├── farmgate-slack-card-engineer.md
+│   └── farmgate-data-verifier.md
 ├── skills/                        # 7 workflow skills (process glue), auto-activating
 │   ├── ship-gates/SKILL.md        # FarmGate gates called from the Techcoop ship-loop
 │   └── …                          # review-pr, create-pr, commit, respond-reviews, fix-ci, release
@@ -139,7 +141,7 @@ claude plugin marketplace add chile-it/farmgate-agents
 claude plugin install farmgate-agents
 ```
 
-The sixteen agents become available as subagent types in any session.
+The seventeen agents become available as subagent types in any session.
 
 ### Manual
 

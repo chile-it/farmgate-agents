@@ -54,3 +54,6 @@
 {"task": "review plan shared approval engine cho FarmNet và FarmGate giúp tôi", "expected": "farmgate-approval-engine-analyst"}
 {"task": "does this generalized approval engine preserve our order-approval behaviour?", "expected": "farmgate-approval-engine-analyst"}
 {"task": "plan muốn move approver appointments và delegations sang tc-services, check giúp từ phía FarmGate", "expected": "farmgate-approval-engine-analyst"}
+{"task": "đo trên dump xem fix này làm đổi số outstanding và LNCS của GD nào", "expected": "farmgate-data-verifier"}
+{"task": "is this offset really overcharging LNCS in prod? measure it before we tell finance", "expected": "farmgate-data-verifier"}
+{"task": "restore the prod dump and compare SO paid/outstanding before and after the migration, then dry-run rollback.sql", "expected": "farmgate-data-verifier"}

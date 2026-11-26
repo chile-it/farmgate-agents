@@ -163,7 +163,10 @@ Assume it could be wrong in prod and plan for that before merge:
   notice? Name the metric or report that would reveal it; if none exists, add the observability
   (OA_ALERT → SigNoz) in this PR.
 - **Rollback** — revertible without data loss? A data migration needs a snapshot table and the
-  reverse SQL; a stored-field change may need a re-backfill to undo.
+  reverse SQL (`rollback.sql`, dry-run on the dump); a stored-field change may need a re-backfill to undo.
+- **Measured impact** — every money/data impact in the PR body or a reply comes from a before/after
+  table on a prod-shaped dump, done the way `agents/farmgate-data-verifier.md` describes (outside the
+  loop, dispatch that agent). Unmeasured → write "not measured", never a plausible guess.
 - **Gradual rollout** — risky new behaviour ships behind a flag, default off.
 - **Post-deploy watch** — "merged" is not "verified in prod"; confirm the invariant on the live
   service with the deploy-watch flow.

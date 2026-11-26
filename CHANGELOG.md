@@ -3,6 +3,15 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.32.0]
+
+- **New `FarmGate Data Verifier`** (role agent, read-only, opus): measures a change or claim on a
+  prod-shaped dump before anyone states its impact — lightest setup first (partial table restore,
+  then the worktree stack), BEFORE/AFTER snapshots per record, stored vs ORM recompute, with/without
+  in one rolled-back transaction, `rollback.sql` dry run. Encodes the traps from a real case: a
+  "wrong GD" release changed no LNCS (GD already paid) while the SO outstanding was the real error,
+  and the accrual date is the summary row's economic date. Three routing cases added.
+
 ## [0.31.3]
 
 - **Migration Engineer / migration checklist**: a data-changing migration ships `rollback.sql` in its

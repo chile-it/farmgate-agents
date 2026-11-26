@@ -1,7 +1,7 @@
 {
   "name": "farmgate-agents",
-  "version": "0.31.3",
-  "description": "Sixteen specialized Claude Code subagents for FarmGate (Odoo 16): code review, migrations, hermetic tests, a cross-module feature lead, a tc-services/API/MCP seam analyst, a shared approval-engine analyst, and domain experts for OA approval, CRM/financial panels, sales, buy/AP, stock settlement, product/HS-code, farming/traceability, partners/KYP, RBAC, and Slack cards. Plus a lean set of auto-activating workflow skills scoped to process glue so nothing duplicates the agents or the Techcoop ship-loop: ship-gates (the FarmGate layer the ship-loop calls — agent dispatch, upgrade-path proof, scope map, oracle, blast radius), review-pr, create-pr, commit, respond-reviews, fix-ci, release. Deterministic enforcement hooks (migration safety, Slack passthrough), routing + correctness evals, and shared references/ context so project invariants never drift.",
+  "version": "0.32.0",
+  "description": "Seventeen specialized Claude Code subagents for FarmGate (Odoo 16): code review, migrations, hermetic tests, a dump-based data verifier, a cross-module feature lead, a tc-services/API/MCP seam analyst, a shared approval-engine analyst, and domain experts for OA approval, CRM/financial panels, sales, buy/AP, stock settlement, product/HS-code, farming/traceability, partners/KYP, RBAC, and Slack cards. Plus a lean set of auto-activating workflow skills scoped to process glue so nothing duplicates the agents or the Techcoop ship-loop: ship-gates (the FarmGate layer the ship-loop calls — agent dispatch, upgrade-path proof, scope map, oracle, blast radius), review-pr, create-pr, commit, respond-reviews, fix-ci, release. Deterministic enforcement hooks (migration safety, Slack passthrough), routing + correctness evals, and shared references/ context so project invariants never drift.",
   "author": {
     "name": "Chi Le"
   },
