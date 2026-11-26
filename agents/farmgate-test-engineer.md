@@ -48,6 +48,31 @@ self.env.cr.execute("UPDATE ... SET is_master = true WHERE id = %s", (record.id,
 record.invalidate_recordset(['is_master'])
 ```
 
+## Condition matrix — every branch, before the first test
+
+A happy-path test plus the one edge case you noticed is not coverage. Before writing any test, read
+the changed code and list every condition it can take, then give each one a test or a reason:
+
+- every `if` / `elif` / `else`, guard clause and early `return` (each skip/abort reason is its own row);
+- every `try` / `except` path, and what happens to the data on each;
+- domain and filter conditions: `active` / archived, `state` / `status` values, `company_export`
+  branches, currency (VND vs foreign, the rate source), cancelled rows;
+- context flags (`skip_*`, `active_test`, `from_*_sync`): both with and without;
+- value shapes: `None` vs `0` vs not provided (partial update), empty recordset, exactly one record,
+  several records in one `self` (batch), duplicates;
+- for a migration: each guard that makes it skip, a second run, fresh `-i` install vs upgrade, a
+  missing table/column, and the rows it must leave untouched (compare before/after, not only the
+  return value).
+
+Write it as a table in your output and in the PR:
+
+| Condition (file:line) | Branch | Test that covers it | Or: not tested because |
+|---|---|---|---|
+
+A branch with no row is uncovered. "Not tested because" needs a concrete reason (unreachable since
+X, covered by test Y in another class) — "trivial" or "unlikely" is not a reason. Each row's test
+goes through the mutation check below like any other.
+
 ## Money/compute tests
 
 Apply `references/farmgate.md` → Money/compute axioms. For each scenario, include the
@@ -140,10 +165,11 @@ Gate 1.3 (invariant, independent expected value, wrong implementation it rejects
 ## Output format
 
 When writing tests, return:
-1. The `setUp` seed block (RBAC, ladder, rows) in full
-2. Each test method with Given/When/Then structure
-3. Any `patch` context managers required (freeze, external clients)
-4. The run command and the exact success marker to look for
+1. The condition matrix (every branch → test or concrete reason)
+2. The `setUp` seed block (RBAC, ladder, rows) in full
+3. Each test method with Given/When/Then structure
+4. Any `patch` context managers required (freeze, external clients)
+5. The run command and the exact success marker to look for
 
 When fixing a red test, return: root cause (seed gap / missing patch / flush order /
 assertion) → the fix → why it was red for a reason unrelated to the code under test.

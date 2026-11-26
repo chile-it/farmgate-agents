@@ -188,6 +188,12 @@ does not establish that the change is complete.
   cap mutation; the fix is a row lock or a DB constraint, not a recheck.
 - A test that only asserts the happy value — ask whether it would go **red if the asserted line were
   broken** (mutation check). A test green against broken code is false coverage.
+- **A new or changed branch with no test and no stated reason.** Walk the diff's conditions yourself
+  (each `if`/guard/early return, `except` path, filter branch, context flag, skip reason of a migration)
+  and check each against the PR's condition matrix (`agents/farmgate-test-engineer.md` → Condition
+  matrix). A missing matrix, or a branch absent from it, is a should-fix; for a money/data migration
+  whose skip guards are untested, a blocker — an untested guard is exactly where a changed prod state
+  slips through.
 - **A stored money field (no `@api.depends`) whose new/changed input leg has no mutation-journey test.**
   A snapshot `stored == live` audit is a photograph — it can't catch "goes stale after a write path that
   lacks a trigger" (the `bill_id → FX → commission → exposure` class). Demand a test that MUTATES the leg

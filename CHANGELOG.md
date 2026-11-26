@@ -3,6 +3,16 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.33.0]
+
+- **Condition matrix** (Test Engineer, `ship-gates` Gate 1.3, Code Reviewer): before writing tests, list
+  every branch of the changed code — `if`/guard/early return, `except` path, filter branch
+  (`active`, state, `company_export`, currency), context flag, value shape (`None`/0/absent, empty,
+  batch), and for a migration each skip reason, a second run and the rows it must leave untouched —
+  and give each a test or a concrete "not tested because". The evidence table gains a Branch column;
+  the Code Reviewer flags a branch absent from the matrix (blocker for untested skip guards in a
+  money/data migration). From a real data-fix migration whose tests covered 3 of its 7 skip reasons.
+
 ## [0.32.0]
 
 - **New `FarmGate Data Verifier`** (role agent, read-only, opus): measures a change or claim on a
