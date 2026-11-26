@@ -61,13 +61,12 @@ later the PR body; whatever stays unverified goes in as an open question.
 3. **Tests — apply the Test Engineer rules inline, then fill the evidence block.** Hermetic and
    self-seeded (`agents/farmgate-test-engineer.md`). Run
    `make -C services/farmgate test-module MOD=<addon>` and read the summary line
-   (`0 failed, 0 error(s)`), not the exit code. First list the **condition matrix** of the changed code
-   (every `if`/guard/early return, `except` path, filter branch, context flag, value shape and, for a
-   migration, every skip reason and a second run — `agents/farmgate-test-engineer.md` → Condition
-   matrix); a branch with neither a test nor a concrete "not tested because" is uncovered. Then, for
-   **every** test that guards a claim, record:
+   (`0 failed, 0 error(s)`), not the exit code. First note which **conditions** the change adds or
+   alters and which ones you test, group or skip, risk-first and with the domain analyst's and Data
+   Verifier's input on what matters and what is reachable (`agents/farmgate-test-engineer.md` → Which
+   conditions to test). Then, for **every** test that guards a claim, record:
 
-   | Test | Branch (from the matrix) | Invariant it guards | Independent expected value | Wrong implementation it rejects | Seen red? |
+   | Test | Condition / class it covers | Invariant it guards | Independent expected value | Wrong implementation it rejects | Seen red? |
    |---|---|---|---|---|---|
 
    "Seen red" means you broke that line (drop the subtraction, invert the sign, drop `.sudo()`),

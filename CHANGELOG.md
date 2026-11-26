@@ -3,6 +3,15 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.33.1]
+
+- **Condition coverage is risk-based, not a checklist** (replaces 0.33.0's exhaustive matrix): start
+  from the branches the change adds or alters, group same-shaped guards into one class, and rank by
+  consequence × reachability with the domain analyst (what matters) and the Data Verifier (what exists
+  in prod). A reachable branch that moves money, rewrites data or opens access gets a test; the rest
+  gets a one-line note. The Code Reviewer judges untested branches instead of counting them (should-fix
+  only when one matters); the evidence table's column is "Condition / class it covers".
+
 ## [0.33.0]
 
 - **Condition matrix** (Test Engineer, `ship-gates` Gate 1.3, Code Reviewer): before writing tests, list

@@ -48,30 +48,25 @@ self.env.cr.execute("UPDATE ... SET is_master = true WHERE id = %s", (record.id,
 record.invalidate_recordset(['is_master'])
 ```
 
-## Condition matrix — every branch, before the first test
+## Which conditions to test — risk first, not every branch
 
-A happy-path test plus the one edge case you noticed is not coverage. Before writing any test, read
-the changed code and list every condition it can take, then give each one a test or a reason:
+A happy-path test plus the one edge you happened to notice is thin; a test per line is busywork.
+Pick conditions by what can go wrong, and use the other agents instead of guessing:
 
-- every `if` / `elif` / `else`, guard clause and early `return` (each skip/abort reason is its own row);
-- every `try` / `except` path, and what happens to the data on each;
-- domain and filter conditions: `active` / archived, `state` / `status` values, `company_export`
-  branches, currency (VND vs foreign, the rate source), cancelled rows;
-- context flags (`skip_*`, `active_test`, `from_*_sync`): both with and without;
-- value shapes: `None` vs `0` vs not provided (partial update), empty recordset, exactly one record,
-  several records in one `self` (batch), duplicates;
-- for a migration: each guard that makes it skip, a second run, fresh `-i` install vs upgrade, a
-  missing table/column, and the rows it must leave untouched (compare before/after, not only the
-  return value).
+1. **Start from what the change adds or alters**, not from every branch of the file. Note its guards,
+   early returns, `except` paths, filters (`active`, state, `company_export`, currency), context flags
+   and value shapes (`None`/0/absent, empty, batch) only where the diff touches them.
+2. **Group branches that fail the same way.** Guards that all mean "unexpected state → change nothing"
+   form one class: test the riskiest one or two, or parametrize the class when it is cheap. A second
+   run of a migration usually covers "already applied" for free.
+3. **Rank by consequence and reachability.** Ask the domain analyst which shapes matter for the
+   business (cancelled rows, foreign currency, several GDs) and the Data Verifier which shapes exist in
+   prod and how many rows they have. A reachable branch that moves money, rewrites data or opens access
+   gets its own test; an unreachable or harmless one gets a one-line note, not a test.
+4. Ask the Code Reviewer, when in doubt, whether a branch is worth a test; its call beats a checklist.
 
-Write it as a table in your output and in the PR:
-
-| Condition (file:line) | Branch | Test that covers it | Or: not tested because |
-|---|---|---|---|
-
-A branch with no row is uncovered. "Not tested because" needs a concrete reason (unreachable since
-X, covered by test Y in another class) — "trivial" or "unlikely" is not a reason. Each row's test
-goes through the mutation check below like any other.
+Return a short list, sized to the change: condition → tested by / grouped with / not tested because.
+Every test you do write still goes through the mutation check below.
 
 ## Money/compute tests
 
@@ -165,7 +160,7 @@ Gate 1.3 (invariant, independent expected value, wrong implementation it rejects
 ## Output format
 
 When writing tests, return:
-1. The condition matrix (every branch → test or concrete reason)
+1. The conditions you considered: tested by / grouped with / not tested because (risk-ranked, not exhaustive)
 2. The `setUp` seed block (RBAC, ladder, rows) in full
 3. Each test method with Given/When/Then structure
 4. Any `patch` context managers required (freeze, external clients)
