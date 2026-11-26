@@ -107,6 +107,13 @@ Before writing or approving migration SQL, fill this out in your notes and PR bo
 7. **Rollback scope**:
    - Snapshot every row/column being overwritten before the first update.
    - For parent rollups, snapshot parent rows too if the migration overwrites them, not just child rows.
+   - Ship a **`rollback.sql` in the same version folder** (precedent: 16.0.1.10.94, 11.02, 11.04, 11.07). Inside
+     `BEGIN … COMMIT`, it undoes every write: deletes the rows the migration inserted, puts back constants it
+     changed, and restores overwritten stored values from the snapshot table. Each statement matches only the
+     migrated state (`WHERE amount = <migrated value>`), so a row edited since stays as it is and is listed by a
+     `SELECT`. Leave the snapshot `DROP TABLE` commented out until the rollback is confirmed.
+   - Dry-run `rollback.sql` on the upgraded dump inside `BEGIN … ROLLBACK` and compare with the
+     pre-migration values before pushing.
 8. **Idempotency proof**:
    - Run the migration twice on a throwaway clone or simulate second run.
    - Second run should either no-op or keep the same result without widening scope.
@@ -138,7 +145,7 @@ A deploy runs EVERY migration version between prod's current version and the rel
 4. **Never "improve" an earlier migration's formula in isolation.** Re-evaluate it together with every later migration that deltas the same field. If unsure whether a value looks wrong, check the FULL chain output, not the intermediate.
 
 ## Operator visibility (MANDATORY)
-The operator must be able to read three things from the log before approving deploy:
+The operator must be able to read four things from the log before approving deploy:
 1. **Count**: how many records changed (per layer) — `_logger.info`.
 2. **Impact**: before → after + delta + number of rows that changed value (e.g. `SUM(outstanding_so)` before/after).
    - For rollups/aggregates, log and/or dry-run expected vs actual totals at the parent grain (e.g. touched guarantors only). Do not approve based on child row counts alone.
@@ -148,6 +155,9 @@ The operator must be able to read three things from the log before approving dep
    cr.execute("CREATE TABLE IF NOT EXISTS _backfill_<ver>_<table> AS SELECT id, <cols> FROM <table>")
    ```
    Print the rollback SQL (`UPDATE <table> t SET col=b.col FROM _backfill_... b WHERE t.id=b.id`) + the `DROP TABLE` command to clean up the backup after verifying.
+4. **Skips are warnings**: a guard that leaves the data unfixed (unexpected state, nothing to split, missing
+   table) logs at `_logger.warning`, never `info`, so a changed prod state shows in the deploy log instead of
+   passing silently. The PR names who runs the upgrade, who checks the log line, and who tells finance.
 - Keep docstrings minimal — logged numbers are more useful than a long docstring.
 
 ## Dry-run script required for data-changing migrations

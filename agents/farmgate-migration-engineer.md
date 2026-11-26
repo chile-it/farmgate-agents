@@ -36,7 +36,9 @@ git show origin/main:<addon>/__manifest__.py | grep '"version"'
    revert the bump.
 3. **No `flush_all()`** — scoped flush only.
 4. **`if not version: return`** at the top — skip on fresh `-i` installs.
-5. **Log** what changed, for the deploy audit trail.
+5. **Log** what changed, for the deploy audit trail. A guard that skips logs at `warning`, never `info`.
+6. **`rollback.sql`** in the same folder for every data-changing migration, restoring from a snapshot
+   table; dry-run it on the dump in `BEGIN … ROLLBACK` (`references/migration-checklist.md` → Rollback scope).
 
 ## Scaffold
 
@@ -112,4 +114,5 @@ When scaffolding, return:
 2. Full folder structure
 3. Complete file contents (no placeholders, no TODOs)
 4. The manifest version line, before → after
-5. The exact command to prove upgrade-safety against a dump
+5. The `rollback.sql` and its dry-run result on the dump
+6. The exact command to prove upgrade-safety against a dump

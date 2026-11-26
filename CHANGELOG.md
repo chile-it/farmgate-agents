@@ -3,6 +3,14 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.31.3]
+
+- **Migration Engineer / migration checklist**: a data-changing migration ships `rollback.sql` in its
+  version folder, restoring from a snapshot table, with statements that match only the migrated state;
+  dry-run it on the dump in `BEGIN … ROLLBACK`. A guard that skips logs at `warning`, and the PR names
+  who runs the upgrade, checks the log and tells finance. From Thai's review of tc-api #5795
+  (FARMGATE-423).
+
 ## [0.31.2]
 
 - **`replay_lead_catch.py`**: `--tag` for repeat runs, a `compare` command, and a ref per fetched
