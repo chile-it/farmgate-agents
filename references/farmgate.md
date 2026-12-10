@@ -173,6 +173,54 @@ change a currency rate, re-point a bill) and then re-reads the PERSISTED column 
 refreshed to a hand-derived oracle. Do it proactively for **every** leg of the closure, not reactively
 for the one QA just found — that is the difference between reading the code and running the system.
 
+## Money-move matrix — what must travel when cash changes GD, SO or PO
+
+Cash moves between GDs, SOs or POs through a PO-PO offset release or credit-in, a
+`payment_allocated` GD/SO re-attribution, a deallocation, a vendor refund, or a cancel/reopen of
+any of them. Every value derived from *where the cash sits* must move with it, in both directions.
+A money-move PR fills one row per value: **moves** (and how, with its test), **unaffected** (and
+why), or **gap** (raised, with the owner). A missing row is a review blocker.
+
+| Derived value | Computed in |
+|---|---|
+| Cash / principal per GD | PSS rows `farmdigital_sales.payment_summary_so` (`sync_for_purchase_ids`, `sync_for_offset_sales_ids`), read by the Financial view |
+| LNCS, settlement, profit sharing | Financial view `farmdigital_stock_sales_reports/models/financial.py` and its readers (settlement export, report_payment_receipt, financial_estimate) |
+| VPM bank fee per GD, write side | `Payment._compute_bank_fee_allocation` → Bank Charge `cost_line` + `allocated_planning` (`farmdigital_buy/models/payment.py`) |
+| VPM bank fee per GD, report side | Financial `bank_fee` rows from `_sql_payment_allocated_fifo`, plus PSS offset `bank_fee_amount` |
+| Fee VAT per GD | Financial `fee_vat_by_gd` |
+| SO paid / outstanding | `sum_payment_for_so`, `outstanding_so`, `payment_summary_so` dirty queue |
+| Vendor exposure | `_recompute_outstanding_vendor_for_partners`, PO `debt_amount` / `status_payment` |
+| Commission share | commission lines and the payment's own commission cost rows |
+| Allocation edges | `farmdigital_sales.allocation` (`_sync_allocation_edges`) |
+
+**The bank fee is computed twice from the same inputs** — once into cost rows, once in the
+Financial SQL. A change to one without the other makes GD profit and Profit Sharing disagree by the
+fee; change both or state the divergence in the PR. FARMGATE-812 is the case that taught this: a
+PO-PO offset moved cash and LNCS to another GD while the fee stayed on the original GD in both places.
+
+## PO-PO offset lifecycle (`cashflow_offset`, type `po_po`)
+
+| Row | Meaning | GD |
+|---|---|---|
+| `po_source_unallocation` (release) | Takes cash back from a VPM's SO allocation (`payment_allocated_id`) on the source PO | `delivery_id`, stamped from the allocation and following it |
+| `po_offset_so_allocation` (credit-in) | Target PO directs the received credit to an SO; offset must be `done` | optional `delivery_id` |
+| `po_offset_bill_allocation` / `po_offset_bill_so_split` | Credit applied to a vendor bill, split to SOs | **none** |
+
+- **Status**: draft → (review) → done → cancel; `action_edit` reopens done → draft. Releases exist
+  from draft, but money counts only once the offset is `done`: PSS offset rows, the Financial offset
+  leg and the moved bank fee all filter `cashflow_offset_id.status = 'done'`. `action_cancel` unlinks
+  releases and bill allocations and refuses while credit is still directed to an SO.
+- **Release cap**: a release counts only up to its allocation (`_capped_release_ratio`, cumulative
+  per allocation in id order). Anything scaled by a release uses the capped part, computed over every
+  posted release of that allocation, not only the ones in hand.
+- **Refresh triggers**: release create/write/unlink, credit-in create/write/unlink, and
+  `cashflow_offset._refresh_related_balances` (status, amount, PO changes). A new value derived from
+  offsets hooks all three — a status flip reaches only the third.
+- **No GD, no money on a GD**: a release or credit without a GD lowers or raises no GD (LNCS, fee).
+- **Closed GD**: `payment_allocated` on a Closed GD is frozen (`_check_not_locked_by_closed_gd`), but
+  a release is not blocked by GD status, so cash — and with it the fee — can leave a Closed GD
+  through an offset.
+
 ## Proactive / invariant-based review (don't wait for QA to find it)
 
 The axes above are *reactive* — each enumerates a failure mode someone already hit. This layer is

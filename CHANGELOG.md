@@ -3,6 +3,20 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.34.0]
+
+- **Money-move matrix** (`references/farmgate.md`): when cash changes GD, SO or PO (offset release or
+  credit-in, GD/SO re-attribution, deallocation, refund, cancel/reopen), the PR lists every value derived
+  from where the cash sits — cash/principal, LNCS, the VPM bank fee in the cost rows AND in the Financial
+  SQL, fee VAT, SO outstanding, vendor exposure, commission, edges — as moves / unaffected / gap. The
+  bank fee is computed in two places; a fix to one only is a reviewer blocker. From FARMGATE-812, where a
+  PO-PO offset moved cash and LNCS but left the fee on the original GD.
+- **PO-PO offset lifecycle** reference: release / credit-in / bill-split rows and their GD, done-only
+  counting, the cumulative release cap, the three refresh hooks a derived value must join, and the
+  Closed-GD behaviour. Stock analyst model map gains the three offset rows; buy and sales analysts,
+  Test Engineer (money-move legs + fixtures), Code Reviewer (blocker) and `ship-gates` Gate 3 (matrix
+  row) point at it.
+
 ## [0.33.1]
 
 - **Condition coverage is risk-based, not a checklist** (replaces 0.33.0's exhaustive matrix): start

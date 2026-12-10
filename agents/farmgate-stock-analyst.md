@@ -28,6 +28,9 @@ For money/compute reasoning, apply `references/farmgate.md` → Money/compute ax
 | `farmdigital_stock.move` | Delivery (GD/GR); `booking→stuffing→handover→done→closed` |
 | `farmdigital_stock.move_line` | Per-product row; `product_purchase_ids`, `qty_received` |
 | `cashflow_offset` | Vendor PO→PO credit reallocation (type `po_po`); creates edges |
+| `po_source_unallocation` | Offset release: takes cash back from a VPM's SO allocation; GD = `delivery_id` |
+| `po_offset_so_allocation` | Offset credit-in: target PO directs received credit to an SO; optional GD |
+| `po_offset_bill_so_split` | Offset credit applied to a bill and split to SOs; carries no GD |
 
 ## Invariants that trip people up
 

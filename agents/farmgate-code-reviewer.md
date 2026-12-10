@@ -103,7 +103,9 @@ green dump-replay live there. See the Blocker checklist's constraint/sync/appoin
 Return a scope map covering the shared breadth axes, with source paths, affected consumers,
 lifecycle/backfill evidence, and dump counts. Mark unavailable evidence **unknown**. Carry
 missing paths or oracle evidence into the merge recommendation; a correct changed line alone
-does not establish that the change is complete.
+does not establish that the change is complete. A PR that moves cash between GDs, SOs or POs
+(offset, release, re-attribution, deallocation, refund, cancel/reopen) must carry the
+`references/farmgate.md` → Money-move matrix, one row per derived value.
 
 ## Review priorities
 
@@ -158,6 +160,9 @@ does not establish that the change is complete.
   grant's window revives stale authority, and a future-dated end never revokes when the date passes. Bind
   the grant to its originating appointment and resolve/revoke on that appointment's boundary; fail closed
   on a NULL/mismatched binding.
+- A money-move PR (offset, release, credit-in, GD/SO re-attribution, deallocation, refund) without the
+  money-move matrix, or one that moves a value in the cost rows but not in the Financial SQL (or the
+  reverse) without stating the divergence — the bank fee is computed in both
 - A test that depends on CI-dump operational rows instead of seeding its own
 - A `@skip` added to silence a failing test
 - Vietnamese in comments, docstrings, or test assertions
