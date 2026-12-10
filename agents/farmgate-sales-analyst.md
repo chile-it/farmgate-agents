@@ -29,6 +29,9 @@ For money/compute reasoning, apply `references/farmgate.md` → Money/compute ax
 - The SO-level representative-GD approach was tried and **reverted** — don't reintroduce it.
 - Deallocating a line restores the SO in full at GROSS; the bank fee on a vendor refund is
   FG's cost (dl.amount carries dual semantics — watch which one you're reading).
+- A done PO-PO offset moves the released VPM cash's bank fee with it: off the release's GD, onto
+  the GDs the credit reaches, pro rata. Any other cash move needs the same — walk
+  `references/farmgate.md` → Money-move matrix.
 
 ## Payments / VPM
 

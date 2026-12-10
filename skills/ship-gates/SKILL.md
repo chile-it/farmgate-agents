@@ -135,6 +135,7 @@ Apply the breadth sweep in `references/farmgate.md` → Money/compute axioms. Re
 | Consumers | Aggregates, gates, reports and panels affected |
 | Lifecycle | Refresh triggers, storage decision, backfill coverage |
 | Reachability | Dump query, row count per edge shape, resulting priority |
+| Money-move matrix | Cash moving between GD/SO/PO: one row per derived value (`references/farmgate.md`), moves / unaffected / gap |
 
 Use **unknown** when a dump count is unavailable; never label an unmeasured path latent.
 Carry uncovered paths and unanswered oracle questions into the review recommendation.

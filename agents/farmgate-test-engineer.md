@@ -118,6 +118,12 @@ that assert the system's always-true properties, which catch bugs no one has rep
   same fixtures and diff — catches a regression or an intended-change that turned into a no-op.
 - **Metamorphic:** assert output relations without an absolute oracle — double quantities → amounts
   double; add a zero line → total unchanged; reorder → same total; currency round-trip → within rounding.
+- **Money-move legs:** for a change that moves cash between GDs/SOs/POs, assert every derived value
+  in `references/farmgate.md` → Money-move matrix on both GDs (left and receiving), in the cost rows
+  AND the Financial view, plus the reverse (cancel / reopen / unlink) back to the original split.
+  PO-PO offset fixtures to reuse: `test_p3_vendor_po_offset.py` (`_offset`, `_create_release`,
+  `_link_purchase_to_sale`), `test_payment_bank_fee_cost_line.py` (`BankFeeFixtureMixin`), and
+  `test_offset_bank_fee.py` (paid VPM → posted release → credit-in on a GD).
 
 ## Deterministic & precise assertions
 

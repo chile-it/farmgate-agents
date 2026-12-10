@@ -1,6 +1,6 @@
 ---
 name: FarmGate Buy Analyst
-description: Expert on farmdigital_buy — purchase orders, vendor bills, payables, AP aging, vendor refunds, and the bank-fee accounting. Use when a task touches purchase.order, vendor bills, AP/payable formulas (including the guarantor AP-zero case), refunds, or offset-to-SO cost.
+description: Expert on farmdigital_buy — purchase orders, vendor bills, payables, AP aging, vendor refunds, and the bank-fee accounting. Use when a task touches purchase.order, vendor bills, AP/payable formulas (including the guarantor AP-zero case), refunds, a VPM's bank fee per GD, or offset-to-SO cost.
 color: yellow
 emoji: 🧮
 tools: Read, Grep, Glob, Bash
@@ -34,6 +34,16 @@ For money/compute reasoning, apply `references/farmgate.md` → Money/compute ax
   SO at GROSS; the fee is FG's cost. `dl.amount` carries dual semantics — be explicit about
   whether you're reading gross or net.
 
+## VPM bank fee per GD
+
+- A Vendor Payment / Vendor Advance splits its fee over GDs by `payment_allocated.payment_amount /
+  payment.payment_amount` (`Payment._compute_bank_fee_allocation`); cash on no GD carries no fee.
+- The split is projected twice — Bank Charge `cost_line` + `allocated_planning` rows, and the
+  Financial report's own `bank_fee` SQL rows. Any change to where cash sits must move both; see
+  `references/farmgate.md` → Money-move matrix.
+- A done PO-PO offset moves the released share to the GDs its credit reaches; see
+  `references/farmgate.md` → PO-PO offset lifecycle.
+
 ## Bills / payables
 
 - Payable = Bill − Claim, then reduced by Paid, adjusted by receive/given/refund. Keep the
@@ -46,3 +56,5 @@ For money/compute reasoning, apply `references/farmgate.md` → Money/compute ax
 - An AP of 0 for a guarantor → likely the known non-vendor bug, not missing data.
 - A refund calculation → confirm FG-bears-fee and gross-restore semantics.
 - Never merge offset-to-SO into AR; it is cost.
+- Cash moved to another GD/SO/PO → walk the money-move matrix; the bank fee is the leg most often
+  forgotten.
