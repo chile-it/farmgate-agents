@@ -3,6 +3,18 @@
 All notable changes to `farmgate-agents`. Versions track the plugin, not the
 FarmGate app — each entry notes roughly which FarmGate knowledge snapshot it reflects.
 
+## [0.34.0]
+
+- **`fg-test-plan`** (`scripts/test_plan.py`): run in a tc-api worktree, it reads the diff against
+  `origin/main` and prints which tests to run and where — the TDD `TAGS` (changed test classes, else
+  classes mapped from the changed file or model), the module gate (laptop up to 800 tests, Jenkins
+  above), the VM run on the prod dump only when it finds prod-data risk (migration, manifest, ACL,
+  stored field, changed stored-compute body, `@api.depends`, SQL view/constraint, `noupdate` data),
+  and what Jenkins covers. `--json` for agents.
+- **Where to run tests** (`references/odoo.md`, pointer in the Test Engineer): starts from
+  `fg-test-plan`; laptop for the TDD loop and small module suites, Chi's Azure VM (`vm-test.sh`, now
+  refuses without `TAGS`) for prod-dump risk runs, Jenkins for the full suite and dependents.
+
 ## [0.33.1]
 
 - **Condition coverage is risk-based, not a checklist** (replaces 0.33.0's exhaustive matrix): start

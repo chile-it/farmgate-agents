@@ -88,7 +88,7 @@ farmgate-agents/
 │   ├── check_slack_channel_passthrough.py
 │   └── check_migration_safety.py  # ORM-in-migration, version/manifest pairing, flush, @skip, VN, unregistered test module
 ├── evals/                         # routing + correctness harnesses + cases
-├── scripts/                       # install.sh, validate.py, check_drift.py, stored_field_audit.py
+├── scripts/                       # install.sh, validate.py, check_drift.py, stored_field_audit.py, test_plan.py
 ├── CONTRIBUTING.md                # how to add an agent (keeps the pattern consistent)
 └── .claude-plugin/                # installable as a Claude Code plugin
 ```

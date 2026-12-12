@@ -148,6 +148,10 @@ actual submit path, not just `action_next_stage`.
 make -C services/farmgate test-module MOD=<addon>
 ```
 
+Run `fg-test-plan` in the worktree before running anything: it prints the TAGS, the module gate and
+whether the VM run is needed ("Where to run" in `references/odoo.md`). After adding a test class,
+rerun it so the TDD TAGS point at the new class.
+
 For an isolated check against a dump, a one-off `docker run` bypassing the entrypoint with
 a manual `odoo.conf` (addons_path = the addon SUBDIRS) + a restored pg dump works. "Pass"
 = no `N failures of N tests` line in the output; read the summary line, not just the exit

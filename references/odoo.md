@@ -229,7 +229,26 @@ file (`<wt>/.cache/test-<module>.log`, not `/tmp`) and grep
    container and run `odoo -c /odoo/odoo.conf -d <db> -u <module> --test-enable
    --stop-after-init --log-level=test`, bypassing the entrypoint's auto-update.
 4. **Never `-u all`.**
-5. Pass = no `N failures of N tests` line. Report red as red; separate environmental failures
+5. **Where to run** — start with `fg-test-plan` (`scripts/test_plan.py`; symlink it into
+   `~/.local/bin`) in the PR's worktree. It reads the diff against `origin/main` and prints the exact
+   commands: the TDD `TAGS` (test classes changed, or mapped from the changed file/model), the module
+   gate, whether the VM is needed, and what Jenkins covers. Run what it prints; paste its risk lines
+   and the results into the PR's Tests section. Machines (Chi's laptop OrbStack stack, Chi's Azure VM
+   dev-personal-02 with 2 vCPU, 7 GB and the prod dump, Jenkins):
+   - **Laptop:** the TDD loop with `TAGS=/<module>:<TestClass>`, the module's own suite
+     (`TAGS=/<module>`) when it has ≤ 800 tests, uncommitted code, UI smoke tests and screenshots.
+   - **VM** (`~/.config/herdr/tools/vm-test.sh <PR|branch> <MOD> <TAGS> --wait`; code pushed, VPN on)
+     only when the plan reports prod-data risk: migration, manifest, ACL, stored field, a changed
+     stored-compute body, `@api.depends`, SQL view or constraint, `noupdate` data. Then the
+     upgrade-path proof, migration + `rollback.sql` rehearsal and data-impact snapshot on the same
+     dump; compare timings only between runs on the VM.
+   - **Jenkins:** the full suite and every dependent module on each push. Don't repeat it locally or
+     on the VM; rerun only the classes it reports red.
+   - Never run a module without `TAGS`: `-u <module>` alone also runs every dependent module's tests
+     (`farmdigital_partner` on the VM: 9,961 tests, 6 h 21 min, 11/12/2026). `vm-test.sh` refuses
+     without `TAGS` unless `--all`. One VM run at a time; the runner rebuilds the test DB per run and
+     stops the stack afterwards (status `~/vm-tests/latest.json`, log `~/vm-tests/<id>.log`).
+6. Pass = no `N failures of N tests` line. Report red as red; separate environmental failures
    (image build, fresh-install `menu.xml` ParseError, missing tc-services) from code bugs by
    reproducing on the untouched base commit.
 
